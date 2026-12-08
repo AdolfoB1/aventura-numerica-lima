@@ -36,7 +36,7 @@ export type PaevCategory =
   | 'igualacion'
   | 'multiplicativo';
 
-export type CompanionId = 'penguin' | 'fox' | 'llama' | 'bear';
+export type CompanionId = 'nikki' | 'penguin' | 'fox' | 'llama' | 'bear';
 
 export type AccessoryId =
   | 'none'

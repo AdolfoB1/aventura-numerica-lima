@@ -31,7 +31,7 @@ export function WelcomeScreen({
   const [creating, setCreating] = useState(profiles.length === 0);
   const [nickname, setNickname] = useState('');
   const [grade, setGrade] = useState<Grade>(3);
-  const [companion, setCompanion] = useState<CompanionId>('penguin');
+  const [companion, setCompanion] = useState<CompanionId>('nikki');
   const [showPlacement, setShowPlacement] = useState(false);
   const [placementIdx, setPlacementIdx] = useState(0);
   const [placementScore, setPlacementScore] = useState(0);
@@ -198,7 +198,7 @@ export function WelcomeScreen({
             <div className="font-bold text-slate-800 mb-2.5">
               {pickText(UI_TEXT.chooseCompanion, language)}
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
               {COMPANIONS.map((c) => {
                 const selected = companion === c.id;
                 return (

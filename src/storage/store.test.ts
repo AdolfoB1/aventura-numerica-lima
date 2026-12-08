@@ -102,4 +102,16 @@ describe('Local-First Multi-Profile Store & Pilot Analytics', () => {
     expect(csv).toContain('Lucas');
     expect(csv.split('\n')).toHaveLength(4); // header + 3 rows
   });
+
+  it('supports Nikki as a selectable companion with accessories', () => {
+    const stu = createStudentProfile({
+      nickname: 'Camila',
+      grade: 2,
+      companion: 'nikki',
+      language: 'es',
+    });
+    expect(stu.companion).toBe('nikki');
+    const equipped = purchaseOrEquipAccessory({ ...stu, intis: 200 }, 'crown');
+    expect(equipped.accessory).toBe('crown');
+  });
 });

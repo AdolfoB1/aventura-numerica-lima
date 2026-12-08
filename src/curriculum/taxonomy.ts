@@ -13,6 +13,12 @@ export const COMPANIONS: Array<{
   bio: BilingualText;
 }> = [
   {
+    id: 'nikki',
+    name: { es: 'Nikki', en: 'Nikki' },
+    species: { es: 'Gatita Himalaya', en: 'Himalayan Cat' },
+    bio: { es: 'Súper esponjosa y curiosa con los números', en: 'Super fluffy and curious about numbers' },
+  },
+  {
     id: 'penguin',
     name: { es: 'Pipo', en: 'Pipo' },
     species: { es: 'Pingüino de Humboldt', en: 'Humboldt Penguin' },

@@ -1,4 +1,5 @@
 import type { AccessoryId, CompanionId } from '../types/curriculum';
+import nikkiAvatar from '../assets/nikki-avatar.png';
 
 interface AvatarBadgeProps {
   companion: CompanionId;
@@ -43,6 +44,18 @@ export function AvatarBadge({
         )}
 
         {/* Companion Animals */}
+        {companion === 'nikki' && (
+          <image
+            href={nikkiAvatar}
+            x="6"
+            y="10"
+            width="88"
+            height="88"
+            preserveAspectRatio="xMidYMid meet"
+            style={{ imageRendering: 'pixelated' }}
+          />
+        )}
+
         {companion === 'penguin' && (
           <g>
             <ellipse cx="50" cy="64" rx="28" ry="27" fill="#1e293b" />
