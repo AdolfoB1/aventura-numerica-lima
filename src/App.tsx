@@ -1,0 +1,269 @@
+import { useEffect, useState } from 'react';
+import type {
+  AccessoryId,
+  AttemptRecord,
+  CompanionId,
+  Grade,
+  Language,
+  StudentProfile,
+  ZoneId,
+} from './types/curriculum';
+import {
+  applyMissionResult,
+  createStudentProfile,
+  loadActiveProfileId,
+  loadProfiles,
+  loadSettings,
+  purchaseOrEquipAccessory,
+  saveActiveProfileId,
+  saveProfiles,
+  saveSatisfactionOnLatestCompletion,
+  saveSettings,
+} from './storage/store';
+import { pickText, UI_TEXT } from './i18n/translations';
+import { Header } from './components/Header';
+import { WelcomeScreen } from './components/WelcomeScreen';
+import { LimaMap } from './components/LimaMap';
+import { MissionRunner } from './components/MissionRunner';
+import { ShopModal } from './components/ShopModal';
+import { AdultPanel } from './components/AdultPanel';
+import { playTone } from './utils/speech';
+
+type ViewState =
+  | { name: 'welcome' }
+  | { name: 'map' }
+  | { name: 'mission'; zoneId: ZoneId }
+  | { name: 'adult' };
+
+function parseHashView(hasActiveProfile: boolean): ViewState {
+  if (typeof window === 'undefined') return hasActiveProfile ? { name: 'map' } : { name: 'welcome' };
+  const hash = window.location.hash.replace(/^#/, '');
+  if (hash === '/adult') return { name: 'adult' };
+  if (hash.startsWith('/mission/') && hasActiveProfile) {
+    const zone = hash.replace('/mission/', '') as ZoneId;
+    if (['bodega', 'metropolitano', 'parque', 'cocina'].includes(zone)) {
+      return { name: 'mission', zoneId: zone };
+    }
+  }
+  if (hash === '/map' && hasActiveProfile) return { name: 'map' };
+  return hasActiveProfile ? { name: 'map' } : { name: 'welcome' };
+}
+
+export function App() {
+  const [settings, setSettings] = useState(() => loadSettings());
+  const [profiles, setProfiles] = useState<StudentProfile[]>(() => loadProfiles());
+  const [activeProfileId, setActiveProfileId] = useState<string | null>(() => {
+    const saved = loadActiveProfileId();
+    const list = loadProfiles();
+    return saved && list.some((p) => p.id === saved) ? saved : null;
+  });
+
+  const [view, setView] = useState<ViewState>(() => parseHashView(Boolean(activeProfileId)));
+  const [shopOpen, setShopOpen] = useState(false);
+
+  const activeProfile = profiles.find((p) => p.id === activeProfileId) || null;
+
+  // Sync language to <html lang="...">
+  useEffect(() => {
+    document.documentElement.lang = settings.language;
+    saveSettings(settings);
+  }, [settings]);
+
+  // Persist profiles
+  useEffect(() => {
+    saveProfiles(profiles);
+  }, [profiles]);
+
+  // Persist active profile
+  useEffect(() => {
+    saveActiveProfileId(activeProfileId);
+  }, [activeProfileId]);
+
+  // Hash-based routing compatible with GitHub Pages (zero 404s on reload)
+  const navigate = (next: ViewState) => {
+    setView(next);
+    if (typeof window !== 'undefined') {
+      const targetHash =
+        next.name === 'welcome'
+          ? '#/'
+          : next.name === 'map'
+            ? '#/map'
+            : next.name === 'adult'
+              ? '#/adult'
+              : `#/mission/${next.zoneId}`;
+      if (window.location.hash !== targetHash) {
+        window.location.hash = targetHash;
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  };
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setView(parseHashView(Boolean(activeProfileId)));
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [activeProfileId]);
+
+  const updateActiveProfile = (updater: (p: StudentProfile) => StudentProfile) => {
+    if (!activeProfileId) return;
+    setProfiles((prev) => prev.map((p) => (p.id === activeProfileId ? updater(p) : p)));
+  };
+
+  const handleToggleLanguage = () => {
+    playTone('click', settings.soundEnabled);
+    const nextLang: Language = settings.language === 'es' ? 'en' : 'es';
+    setSettings((s) => ({ ...s, language: nextLang }));
+    if (activeProfileId) {
+      updateActiveProfile((p) => ({ ...p, language: nextLang }));
+    }
+  };
+
+  const handleToggleSound = () => {
+    setSettings((s) => ({ ...s, soundEnabled: !s.soundEnabled }));
+  };
+
+  const handleSelectProfile = (id: string) => {
+    const chosen = profiles.find((p) => p.id === id);
+    setActiveProfileId(id);
+    if (chosen) {
+      setSettings((s) => ({ ...s, language: chosen.language }));
+    }
+    navigate({ name: 'map' });
+  };
+
+  const handleCreateProfile = (params: {
+    nickname: string;
+    grade: Grade;
+    companion: CompanionId;
+    language: Language;
+  }) => {
+    const created = createStudentProfile(params);
+    setProfiles((prev) => [...prev, created]);
+    setActiveProfileId(created.id);
+    navigate({ name: 'map' });
+  };
+
+  const handleChangeGrade = (grade: Grade) => {
+    updateActiveProfile((p) => ({ ...p, grade }));
+  };
+
+  const handleSelectAccessory = (accessoryId: AccessoryId) => {
+    updateActiveProfile((p) => purchaseOrEquipAccessory(p, accessoryId));
+  };
+
+  const handleCompleteMission = (
+    zoneId: ZoneId,
+    attempts: AttemptRecord[],
+    language: Language
+  ) => {
+    if (!activeProfile) {
+      return { stars: 1 as const, earnedIntis: 0, newBadges: [] };
+    }
+    const result = applyMissionResult(activeProfile, zoneId, attempts, language);
+    setProfiles((prev) => prev.map((p) => (p.id === activeProfile.id ? result.updated : p)));
+    return {
+      stars: result.stars,
+      earnedIntis: result.earnedIntis,
+      newBadges: result.newBadges,
+    };
+  };
+
+  const handleRateSatisfaction = (rating: number) => {
+    updateActiveProfile((p) => saveSatisfactionOnLatestCompletion(p, rating));
+  };
+
+  const handleDeleteProfile = (id: string) => {
+    setProfiles((prev) => prev.filter((p) => p.id !== id));
+    if (activeProfileId === id) {
+      setActiveProfileId(null);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-amber-50 lima-pattern">
+      <Header
+        language={settings.language}
+        soundEnabled={settings.soundEnabled}
+        profile={view.name === 'welcome' ? null : activeProfile}
+        showBack={view.name === 'mission' || view.name === 'adult'}
+        backLabel={
+          view.name === 'adult' && !activeProfile
+            ? pickText(UI_TEXT.selectProfile, settings.language)
+            : pickText(UI_TEXT.backToMap, settings.language)
+        }
+        onBack={() => navigate(activeProfile ? { name: 'map' } : { name: 'welcome' })}
+        onToggleLanguage={handleToggleLanguage}
+        onToggleSound={handleToggleSound}
+        onOpenAdultPanel={() => navigate({ name: 'adult' })}
+        onSwitchProfile={() => navigate({ name: 'welcome' })}
+      />
+
+      <main className="flex-1">
+        {view.name === 'welcome' && (
+          <WelcomeScreen
+            profiles={profiles}
+            language={settings.language}
+            soundEnabled={settings.soundEnabled}
+            onSelectProfile={handleSelectProfile}
+            onCreateProfile={handleCreateProfile}
+          />
+        )}
+
+        {view.name === 'map' && activeProfile && (
+          <LimaMap
+            profile={activeProfile}
+            language={settings.language}
+            soundEnabled={settings.soundEnabled}
+            onStartZone={(zoneId) => navigate({ name: 'mission', zoneId })}
+            onChangeGrade={handleChangeGrade}
+            onOpenShop={() => setShopOpen(true)}
+            onSwitchProfile={() => navigate({ name: 'welcome' })}
+          />
+        )}
+
+        {view.name === 'mission' && activeProfile && (
+          <MissionRunner
+            zoneId={view.zoneId}
+            profile={activeProfile}
+            language={settings.language}
+            soundEnabled={settings.soundEnabled}
+            onCompleteMission={handleCompleteMission}
+            onRateSatisfaction={handleRateSatisfaction}
+            onExit={() => navigate({ name: 'map' })}
+          />
+        )}
+
+        {view.name === 'adult' && (
+          <AdultPanel
+            profiles={profiles}
+            language={settings.language}
+            onDeleteProfile={handleDeleteProfile}
+            onBack={() => navigate(activeProfile ? { name: 'map' } : { name: 'welcome' })}
+          />
+        )}
+      </main>
+
+      {shopOpen && activeProfile && (
+        <ShopModal
+          profile={activeProfile}
+          language={settings.language}
+          soundEnabled={settings.soundEnabled}
+          onSelectAccessory={handleSelectAccessory}
+          onClose={() => setShopOpen(false)}
+        />
+      )}
+
+      <footer className="py-4 text-center text-xs font-semibold text-slate-400">
+        🇵🇪 {pickText(UI_TEXT.appName, settings.language)} ·{' '}
+        {settings.language === 'es'
+          ? 'MINEDU Primaria (2.°–5.°)'
+          : 'MINEDU Elementary (Grades 2–5)'}{' '}
+        · ES / EN · Local-First PWA
+      </footer>
+    </div>
+  );
+}
+
+export default App;

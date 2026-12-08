@@ -1,0 +1,244 @@
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Award, Play, ShoppingBag, Star, Users } from 'lucide-react';
+import type { Grade, Language, StudentProfile, ZoneId } from '../types/curriculum';
+import { GRADE_LABELS, pickText, UI_TEXT } from '../i18n/translations';
+import { BADGES, ZONES } from '../curriculum/taxonomy';
+import { AvatarBadge } from './AvatarBadge';
+import { playTone } from '../utils/speech';
+
+interface LimaMapProps {
+  profile: StudentProfile;
+  language: Language;
+  soundEnabled: boolean;
+  onStartZone: (zoneId: ZoneId) => void;
+  onChangeGrade: (grade: Grade) => void;
+  onOpenShop: () => void;
+  onSwitchProfile: () => void;
+}
+
+export function LimaMap({
+  profile,
+  language,
+  soundEnabled,
+  onStartZone,
+  onChangeGrade,
+  onOpenShop,
+  onSwitchProfile,
+}: LimaMapProps) {
+  const [showBadges, setShowBadges] = useState(false);
+
+  const getBestStars = (zoneId: ZoneId): number => {
+    const matches = profile.completions.filter(
+      (c) => c.zoneId === zoneId && c.grade === profile.grade
+    );
+    if (matches.length === 0) return 0;
+    return Math.max(...matches.map((m) => m.stars));
+  };
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-6 pb-14">
+      {/* Explorer Banner Card */}
+      <motion.section
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-white rounded-3xl p-5 sm:p-6 border-2 border-amber-200 shadow-md mb-6 flex flex-col md:flex-row items-center justify-between gap-5"
+      >
+        <div className="flex items-center gap-4 w-full md:w-auto">
+          <AvatarBadge companion={profile.companion} accessory={profile.accessory} size="lg" />
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-sky-950 truncate">
+              {language === 'es' ? `¡Hola, ${profile.nickname}!` : `Hi, ${profile.nickname}!`}
+            </h1>
+            <p className="text-slate-600 text-sm sm:text-base font-semibold">
+              {pickText(UI_TEXT.mapGreeting, language)}
+            </p>
+            {/* Quick Grade Switcher (useful for home & mixed-ability practice) */}
+            <div className="flex flex-wrap gap-1.5 mt-2.5">
+              {([2, 3, 4, 5] as Grade[]).map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => {
+                    playTone('click', soundEnabled);
+                    onChangeGrade(g);
+                  }}
+                  className={`px-2.5 py-1 rounded-full text-xs font-extrabold transition cursor-pointer ${
+                    profile.grade === g
+                      ? 'bg-sky-600 text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-sky-100'
+                  }`}
+                >
+                  {language === 'es'
+                    ? `${g}.°`
+                    : g === 2
+                      ? '2nd'
+                      : g === 3
+                        ? '3rd'
+                        : `${g}th`}
+                </button>
+              ))}
+              <span className="text-xs font-bold text-slate-500 self-center ml-1">
+                {pickText(GRADE_LABELS[profile.grade], language)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-end">
+          <button
+            type="button"
+            onClick={() => {
+              playTone('click', soundEnabled);
+              onOpenShop();
+            }}
+            className="btn-tactile inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-extrabold text-sm border-b-4 border-amber-600 cursor-pointer"
+          >
+            <ShoppingBag className="w-4 h-4" />
+            {pickText(UI_TEXT.shopButton, language)}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playTone('click', soundEnabled);
+              setShowBadges((v) => !v);
+            }}
+            className="btn-tactile inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-purple-100 hover:bg-purple-200 text-purple-900 font-extrabold text-sm border-b-4 border-purple-300 cursor-pointer"
+          >
+            <Award className="w-4 h-4" />
+            {pickText(UI_TEXT.badgesButton, language)} ({profile.badges.length}/{BADGES.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playTone('click', soundEnabled);
+              onSwitchProfile();
+            }}
+            className="btn-tactile inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm border-b-4 border-slate-300 cursor-pointer"
+          >
+            <Users className="w-4 h-4" />
+            <span className="sm:inline">{pickText(UI_TEXT.switchProfile, language)}</span>
+          </button>
+        </div>
+      </motion.section>
+
+      {/* Badges Drawer */}
+      {showBadges && (
+        <motion.section
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: 'auto' }}
+          className="bg-white rounded-3xl p-5 border-2 border-purple-200 shadow-md mb-6"
+        >
+          <h2 className="font-display text-xl font-bold text-purple-950 mb-4 flex items-center gap-2">
+            <Award className="w-5 h-5 text-purple-600" />
+            {pickText(UI_TEXT.badgesTitle, language)}
+          </h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {BADGES.map((b) => {
+              const unlocked = profile.badges.includes(b.id);
+              return (
+                <div
+                  key={b.id}
+                  className={`p-3 rounded-2xl border-2 text-center ${
+                    unlocked
+                      ? 'bg-gradient-to-b from-purple-50 to-amber-50 border-purple-300'
+                      : 'bg-slate-50 border-slate-200 opacity-60 grayscale'
+                  }`}
+                >
+                  <div className="text-3xl mb-1">{b.emoji}</div>
+                  <div className="font-display font-bold text-sm text-slate-900">
+                    {pickText(b.title, language)}
+                  </div>
+                  <div className="text-xs text-slate-600 mt-0.5">
+                    {unlocked
+                      ? pickText(b.description, language)
+                      : pickText(b.conditionText, language)}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </motion.section>
+      )}
+
+      {/* 4 Iconic Lima Zones Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {ZONES.map((zone, idx) => {
+          const stars = getBestStars(zone.id);
+          const diffLevel = profile.adaptiveLevel[zone.id] || 1;
+          return (
+            <motion.div
+              key={zone.id}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: idx * 0.06 }}
+              className={`bg-white rounded-3xl overflow-hidden border-2 ${zone.borderColor} shadow-lg flex flex-col justify-between`}
+            >
+              <div>
+                <div className={`bg-gradient-to-r ${zone.gradient} p-5 text-white relative`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="inline-block text-xs font-extrabold uppercase tracking-wider bg-black/15 px-2.5 py-0.5 rounded-full mb-1.5">
+                        {pickText(zone.locationTag, language)}
+                      </span>
+                      <h2 className="font-display text-2xl font-bold leading-tight">
+                        {pickText(zone.title, language)}
+                      </h2>
+                    </div>
+                    <span className="text-5xl drop-shadow-sm select-none" aria-hidden="true">
+                      {zone.emoji}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-5">
+                  <p className="text-slate-600 font-semibold text-sm sm:text-base">
+                    {pickText(zone.subtitle, language)}
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className={`text-xs font-extrabold px-3 py-1 rounded-full ${zone.badgeBg}`}>
+                      📚 {pickText(zone.gradeTopics[profile.grade], language)}
+                    </span>
+                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                      {language === 'es' ? `Nivel ${diffLevel}/3` : `Level ${diffLevel}/3`}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="px-5 pb-5 pt-1 flex items-center justify-between gap-3">
+                {/* Stars earned */}
+                <div className="flex items-center gap-1" aria-label={`${stars} / 3 stars`}>
+                  {[1, 2, 3].map((s) => (
+                    <Star
+                      key={s}
+                      className={`w-6 h-6 ${
+                        s <= stars
+                          ? 'text-amber-400 fill-amber-400 drop-shadow-xs'
+                          : 'text-slate-200 fill-slate-100'
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    playTone('click', soundEnabled);
+                    onStartZone(zone.id);
+                  }}
+                  className="btn-tactile inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-display font-bold text-base border-b-4 border-sky-700 shadow-sm cursor-pointer"
+                >
+                  <Play className="w-4 h-4 fill-white" />
+                  {pickText(UI_TEXT.playMission, language)}
+                </button>
+              </div>
+            </motion.div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

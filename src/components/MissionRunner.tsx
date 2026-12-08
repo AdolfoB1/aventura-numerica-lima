@@ -1,0 +1,465 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { ArrowRight, CheckCircle2, Coins, Lightbulb, RotateCcw, Star, Volume2 } from 'lucide-react';
+import type {
+  AttemptRecord,
+  Language,
+  MathChallenge,
+  StudentProfile,
+  ZoneId,
+} from '../types/curriculum';
+import { pickText, UI_TEXT } from '../i18n/translations';
+import { BADGES, ZONES } from '../curriculum/taxonomy';
+import { generateMission } from '../curriculum/generators';
+import { playTone, speakText, stopSpeech } from '../utils/speech';
+import { AvatarBadge } from './AvatarBadge';
+import { Base10Game } from './games/Base10Game';
+import { PaevGame } from './games/PaevGame';
+import { BodegaGame } from './games/BodegaGame';
+import { FractionMentalGame } from './games/FractionMentalGame';
+
+interface MissionRunnerProps {
+  zoneId: ZoneId;
+  profile: StudentProfile;
+  language: Language;
+  soundEnabled: boolean;
+  onCompleteMission: (
+    zoneId: ZoneId,
+    attempts: AttemptRecord[],
+    language: Language
+  ) => { stars: 1 | 2 | 3; earnedIntis: number; newBadges: string[] };
+  onRateSatisfaction: (rating: number) => void;
+  onExit: () => void;
+}
+
+const SMILEY_FACES = [
+  { rating: 1, emoji: '😕', label: { es: 'Difícil', en: 'Hard' } },
+  { rating: 2, emoji: '😐', label: { es: 'Regular', en: 'Okay' } },
+  { rating: 3, emoji: '🙂', label: { es: 'Bien', en: 'Good' } },
+  { rating: 4, emoji: '😄', label: { es: '¡Genial!', en: 'Great!' } },
+  { rating: 5, emoji: '🤩', label: { es: '¡Me encantó!', en: 'Loved it!' } },
+];
+
+export function MissionRunner({
+  zoneId,
+  profile,
+  language,
+  soundEnabled,
+  onCompleteMission,
+  onRateSatisfaction,
+  onExit,
+}: MissionRunnerProps) {
+  const zone = useMemo(() => ZONES.find((z) => z.id === zoneId)!, [zoneId]);
+  const [missionKey, setMissionKey] = useState(1);
+
+  const challenges: MathChallenge[] = useMemo(
+    () => generateMission(zoneId, profile.grade, profile.adaptiveLevel[zoneId] || 1, 5),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [zoneId, profile.grade, missionKey]
+  );
+
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [attemptsForCurrent, setAttemptsForCurrent] = useState(0);
+  const [hintLevel, setHintLevel] = useState<0 | 1 | 2>(0);
+  const [solved, setSolved] = useState(false);
+  const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [records, setRecords] = useState<AttemptRecord[]>([]);
+  const [summary, setSummary] = useState<{
+    stars: 1 | 2 | 3;
+    earnedIntis: number;
+    newBadges: string[];
+  } | null>(null);
+  const [rated, setRated] = useState<number | null>(null);
+
+  const startTimeRef = useRef<number>(Date.now());
+
+  useEffect(() => {
+    startTimeRef.current = Date.now();
+    return () => stopSpeech();
+  }, [currentIdx, missionKey]);
+
+  const current = challenges[currentIdx];
+
+  const getSpokenText = (ch: MathChallenge): string => {
+    if (ch.engine === 'paev') {
+      return `${pickText(ch.story, language)} ${pickText(ch.question, language)}`;
+    }
+    return pickText(ch.prompt, language);
+  };
+
+  const handleReadAloud = () => {
+    speakText(getSpokenText(current), language, true);
+  };
+
+  const handleRequestHint = () => {
+    playTone('click', soundEnabled);
+    setHintLevel((prev) => (prev === 0 ? 1 : 2));
+  };
+
+  const handleAnswerSubmit = (isCorrect: boolean) => {
+    if (solved) return;
+    const nextAttemptCount = attemptsForCurrent + 1;
+    setAttemptsForCurrent(nextAttemptCount);
+
+    if (isCorrect) {
+      playTone('correct', soundEnabled);
+      setSolved(true);
+      setFeedbackMsg(pickText(current.explanation, language));
+
+      const record: AttemptRecord = {
+        id: `att-${Date.now()}-${currentIdx}`,
+        timestamp: new Date().toISOString(),
+        grade: profile.grade,
+        zoneId,
+        engine: current.engine,
+        language,
+        capacity: current.capacity,
+        umcFocus: current.umcFocus,
+        mineduCode: current.mineduCode,
+        difficulty: current.difficulty,
+        correctOnFirstTry: nextAttemptCount === 1 && hintLevel === 0,
+        attempts: nextAttemptCount,
+        hintsUsed: hintLevel,
+        durationMs: Math.max(500, Date.now() - startTimeRef.current),
+      };
+      setRecords((prev) => [...prev, record]);
+    } else {
+      playTone('gentle', soundEnabled);
+      if (hintLevel === 0) {
+        setHintLevel(1);
+        setFeedbackMsg(pickText(UI_TEXT.tryAgainGentle, language));
+      } else {
+        setHintLevel(2);
+        setFeedbackMsg(pickText(UI_TEXT.tryAgainVisual, language));
+      }
+    }
+  };
+
+  const handleNext = () => {
+    stopSpeech();
+    playTone('click', soundEnabled);
+    if (currentIdx + 1 < challenges.length) {
+      setCurrentIdx((i) => i + 1);
+      setAttemptsForCurrent(0);
+      setHintLevel(0);
+      setSolved(false);
+      setFeedbackMsg(null);
+    } else {
+      playTone('fanfare', soundEnabled);
+      const result = onCompleteMission(zoneId, records, language);
+      setSummary(result);
+    }
+  };
+
+  const handleReplay = () => {
+    playTone('click', soundEnabled);
+    setCurrentIdx(0);
+    setAttemptsForCurrent(0);
+    setHintLevel(0);
+    setSolved(false);
+    setFeedbackMsg(null);
+    setRecords([]);
+    setSummary(null);
+    setRated(null);
+    setMissionKey((k) => k + 1);
+  };
+
+  // Celebratory Summary Screen + Pilot Kid Satisfaction Rating
+  if (summary) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-8">
+        <motion.div
+          initial={{ scale: 0.94, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className="bg-white rounded-3xl p-6 sm:p-8 border-4 border-amber-300 shadow-2xl text-center space-y-6"
+        >
+          <div className="flex justify-center">
+            <AvatarBadge companion={profile.companion} accessory={profile.accessory} size="lg" />
+          </div>
+
+          <div>
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-sky-950">
+              🎉 {pickText(UI_TEXT.missionComplete, language)}
+            </h1>
+            <p className="text-slate-600 font-bold mt-1">
+              {zone.emoji} {pickText(zone.title, language)}
+            </p>
+          </div>
+
+          {/* Stars */}
+          <div className="flex justify-center gap-3">
+            {[1, 2, 3].map((s) => (
+              <motion.div
+                key={s}
+                initial={{ scale: 0, rotate: -20 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ delay: s * 0.15, type: 'spring' }}
+              >
+                <Star
+                  className={`w-14 h-14 ${
+                    s <= summary.stars
+                      ? 'text-amber-400 fill-amber-400 drop-shadow-md'
+                      : 'text-slate-200 fill-slate-100'
+                  }`}
+                />
+              </motion.div>
+            ))}
+          </div>
+
+          {/* Intis Earned */}
+          <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-amber-100 border-2 border-amber-300 text-amber-950 font-display text-xl font-bold">
+            <Coins className="w-6 h-6 text-amber-600" />
+            <span>
+              {pickText(UI_TEXT.youEarned, language)} +{summary.earnedIntis}{' '}
+              {pickText(UI_TEXT.intisLabel, language)}!
+            </span>
+          </div>
+
+          {/* Newly Unlocked Badges */}
+          {summary.newBadges.length > 0 && (
+            <div className="bg-purple-50 border-2 border-purple-200 rounded-2xl p-4">
+              <div className="font-display font-bold text-purple-900 mb-2">
+                🏅 {language === 'es' ? '¡Nueva medalla desbloqueada!' : 'New badge unlocked!'}
+              </div>
+              <div className="flex flex-wrap justify-center gap-2">
+                {summary.newBadges.map((bId) => {
+                  const badge = BADGES.find((b) => b.id === bId);
+                  if (!badge) return null;
+                  return (
+                    <span
+                      key={bId}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-purple-200 font-bold text-sm text-purple-950"
+                    >
+                      <span>{badge.emoji}</span>
+                      <span>{pickText(badge.title, language)}</span>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Pilot KPI: Kid Emotional Satisfaction Rating (1-5 faces) */}
+          <div className="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4">
+            <p className="font-bold text-sky-950 text-sm mb-3">
+              {pickText(UI_TEXT.howDidYouFeel, language)}
+            </p>
+            <div className="flex justify-center gap-2 sm:gap-3 flex-wrap">
+              {SMILEY_FACES.map((face) => {
+                const selected = rated === face.rating;
+                return (
+                  <button
+                    key={face.rating}
+                    type="button"
+                    onClick={() => {
+                      playTone('coin', soundEnabled);
+                      setRated(face.rating);
+                      onRateSatisfaction(face.rating);
+                    }}
+                    className={`btn-tactile flex flex-col items-center px-3 py-2 rounded-2xl border-2 cursor-pointer ${
+                      selected
+                        ? 'bg-amber-300 border-amber-500 scale-105'
+                        : 'bg-white border-sky-200 hover:bg-sky-100'
+                    }`}
+                  >
+                    <span className="text-2xl sm:text-3xl">{face.emoji}</span>
+                    <span className="text-[11px] font-bold text-slate-700 mt-0.5">
+                      {pickText(face.label, language)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {rated && (
+              <p className="text-xs font-extrabold text-emerald-700 mt-2">
+                ✓ {pickText(UI_TEXT.thanksRating, language)}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <button
+              type="button"
+              onClick={handleReplay}
+              className="btn-tactile flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-display font-bold text-lg border-b-4 border-amber-600 cursor-pointer"
+            >
+              <RotateCcw className="w-5 h-5" />
+              {pickText(UI_TEXT.playAgain, language)}
+            </button>
+            <button
+              type="button"
+              onClick={onExit}
+              className="btn-tactile flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-display font-bold text-lg border-b-4 border-sky-700 cursor-pointer"
+            >
+              🗺️ {pickText(UI_TEXT.backToMap, language)}
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-5 pb-14">
+      {/* Mission Progress Header */}
+      <div className="mb-4 space-y-2">
+        <div className="flex items-center justify-between text-sm font-extrabold text-slate-700">
+          <span className="inline-flex items-center gap-1.5">
+            <span>{zone.emoji}</span>
+            <span>{pickText(zone.title, language)}</span>
+          </span>
+          <span>
+            {pickText(UI_TEXT.missionProgress, language)} {currentIdx + 1}{' '}
+            {pickText(UI_TEXT.ofLabel, language)} {challenges.length}
+          </span>
+        </div>
+
+        <div className="w-full h-3.5 bg-amber-100 rounded-full overflow-hidden border border-amber-200">
+          <div
+            className="h-full bg-gradient-to-r from-emerald-400 to-sky-500 transition-all duration-300 rounded-full"
+            style={{ width: `${((currentIdx + (solved ? 1 : 0)) / challenges.length) * 100}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Main Challenge Card */}
+      <motion.div
+        key={current.id}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-white rounded-3xl p-5 sm:p-7 border-2 border-sky-200 shadow-xl space-y-5"
+      >
+        {/* Prompt + Read Aloud + Hint Controls */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <AvatarBadge
+              companion={profile.companion}
+              accessory={profile.accessory}
+              size="sm"
+              className="mt-0.5"
+            />
+            <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+              {pickText(current.prompt, language)}
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleReadAloud}
+              title={pickText(UI_TEXT.readAloud, language)}
+              className="btn-tactile inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs cursor-pointer"
+            >
+              <Volume2 className="w-4 h-4" />
+              <span className="hidden sm:inline">{pickText(UI_TEXT.readAloud, language)}</span>
+            </button>
+            {!solved && (
+              <button
+                type="button"
+                onClick={handleRequestHint}
+                title={pickText(UI_TEXT.needHint, language)}
+                className="btn-tactile inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-xs cursor-pointer"
+              >
+                <Lightbulb className="w-4 h-4 text-amber-600" />
+                <span className="hidden sm:inline">{pickText(UI_TEXT.needHint, language)}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Progressive 2-Level Scaffolding Hints */}
+        {hintLevel >= 1 && !solved && (
+          <div className="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3.5 space-y-2 text-sm">
+            <div className="font-bold text-amber-950">
+              💡 <span className="underline">{pickText(UI_TEXT.hintLevel1, language)}:</span>{' '}
+              {pickText(current.hint1, language)}
+            </div>
+            {hintLevel >= 2 && (
+              <div className="font-bold text-sky-900 pt-1 border-t border-amber-200/80">
+                🔎 <span className="underline">{pickText(UI_TEXT.hintLevel2, language)}:</span>{' '}
+                {pickText(current.hint2, language)}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Active Interactive Game Engine */}
+        {current.engine === 'base10' && (
+          <Base10Game
+            challenge={current}
+            language={language}
+            soundEnabled={soundEnabled}
+            disabled={solved}
+            onSubmit={handleAnswerSubmit}
+          />
+        )}
+
+        {current.engine === 'paev' && (
+          <PaevGame
+            challenge={current}
+            language={language}
+            soundEnabled={soundEnabled}
+            disabled={solved}
+            forceShowModel={hintLevel >= 2}
+            onSubmit={handleAnswerSubmit}
+          />
+        )}
+
+        {current.engine === 'bodega' && (
+          <BodegaGame
+            challenge={current}
+            language={language}
+            soundEnabled={soundEnabled}
+            disabled={solved}
+            onSubmit={handleAnswerSubmit}
+          />
+        )}
+
+        {current.engine === 'fractions_mental' && (
+          <FractionMentalGame
+            challenge={current}
+            language={language}
+            soundEnabled={soundEnabled}
+            disabled={solved}
+            onSubmit={handleAnswerSubmit}
+          />
+        )}
+
+        {/* Positive / Gentle Feedback Banner */}
+        {feedbackMsg && (
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`p-4 rounded-2xl border-2 flex flex-col sm:flex-row items-center justify-between gap-3 ${
+              solved
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                : 'bg-orange-50 border-orange-200 text-orange-950'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 font-bold text-sm sm:text-base">
+              {solved ? (
+                <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
+              ) : (
+                <Lightbulb className="w-6 h-6 text-orange-500 shrink-0" />
+              )}
+              <span>{feedbackMsg}</span>
+            </div>
+
+            {solved && (
+              <button
+                type="button"
+                onClick={handleNext}
+                className="btn-tactile shrink-0 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-display font-bold text-base border-b-4 border-emerald-700 cursor-pointer"
+              >
+                {currentIdx + 1 < challenges.length
+                  ? pickText(UI_TEXT.nextChallenge, language)
+                  : pickText(UI_TEXT.finishMission, language)}
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+          </motion.div>
+        )}
+      </motion.div>
+    </div>
+  );
+}

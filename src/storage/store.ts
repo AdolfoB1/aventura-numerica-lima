@@ -1,0 +1,390 @@
+import type {
+  AccessoryId,
+  AttemptRecord,
+  CompanionId,
+  Grade,
+  Language,
+  MineduCapacity,
+  MissionCompletion,
+  StudentProfile,
+  UmcFocusArea,
+  ZoneId,
+} from '../types/curriculum';
+import { SHOP_ITEMS } from '../curriculum/taxonomy';
+
+/**
+ * Namespace aislado para GitHub Pages (evita colisiones en localStorage bajo <usuario>.github.io)
+ */
+export const STORAGE_PREFIX = 'lima_math_pilot_v1';
+export const PROFILES_KEY = `${STORAGE_PREFIX}:profiles`;
+export const ACTIVE_PROFILE_KEY = `${STORAGE_PREFIX}:active_profile_id`;
+export const SETTINGS_KEY = `${STORAGE_PREFIX}:settings`;
+
+export interface AppSettings {
+  language: Language;
+  soundEnabled: boolean;
+}
+
+const DEFAULT_SETTINGS: AppSettings = {
+  language: 'es',
+  soundEnabled: true,
+};
+
+function safeStorage(): Storage | null {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export function loadSettings(): AppSettings {
+  const ls = safeStorage();
+  if (!ls) return DEFAULT_SETTINGS;
+  try {
+    const raw = ls.getItem(SETTINGS_KEY);
+    if (!raw) return DEFAULT_SETTINGS;
+    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function saveSettings(settings: AppSettings): void {
+  const ls = safeStorage();
+  if (!ls) return;
+  ls.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+
+export function loadProfiles(): StudentProfile[] {
+  const ls = safeStorage();
+  if (!ls) return [];
+  try {
+    const raw = ls.getItem(PROFILES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveProfiles(profiles: StudentProfile[]): void {
+  const ls = safeStorage();
+  if (!ls) return;
+  ls.setItem(PROFILES_KEY, JSON.stringify(profiles));
+}
+
+export function loadActiveProfileId(): string | null {
+  const ls = safeStorage();
+  if (!ls) return null;
+  return ls.getItem(ACTIVE_PROFILE_KEY);
+}
+
+export function saveActiveProfileId(id: string | null): void {
+  const ls = safeStorage();
+  if (!ls) return;
+  if (id) {
+    ls.setItem(ACTIVE_PROFILE_KEY, id);
+  } else {
+    ls.removeItem(ACTIVE_PROFILE_KEY);
+  }
+}
+
+export function createStudentProfile(params: {
+  nickname: string;
+  grade: Grade;
+  companion: CompanionId;
+  language: Language;
+}): StudentProfile {
+  return {
+    id: `stu-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+    nickname: params.nickname.trim().slice(0, 20) || 'Explorador',
+    grade: params.grade,
+    companion: params.companion,
+    accessory: 'none',
+    unlockedAccessories: ['none'],
+    language: params.language,
+    intis: 20, // Bienvenida con 20 Intis
+    streak: 0,
+    lastPlayedDate: null,
+    adaptiveLevel: {
+      bodega: 1,
+      metropolitano: 1,
+      parque: 1,
+      cocina: 1,
+    },
+    completions: [],
+    attempts: [],
+    badges: [],
+    createdAt: new Date().toISOString(),
+  };
+}
+
+function todayKey(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export function evaluateBadges(profile: StudentProfile): string[] {
+  const set = new Set<string>(profile.badges);
+
+  if (profile.completions.length >= 1) {
+    set.add('first_mission');
+  }
+
+  const hasThreeStars = (zone: ZoneId) =>
+    profile.completions.some((c) => c.zoneId === zone && c.stars === 3);
+
+  if (hasThreeStars('bodega')) set.add('bodega_master');
+  if (hasThreeStars('metropolitano')) set.add('base10_master');
+  if (hasThreeStars('parque')) set.add('paev_detective');
+  if (hasThreeStars('cocina')) set.add('kitchen_chef');
+
+  const langsUsed = new Set(profile.attempts.map((a) => a.language));
+  if (langsUsed.has('es') && langsUsed.has('en')) {
+    set.add('bilingual_hero');
+  }
+
+  const zonesCompleted = new Set(
+    profile.completions.filter((c) => c.grade === profile.grade).map((c) => c.zoneId)
+  );
+  if (zonesCompleted.size >= 4) {
+    set.add('lima_tour');
+  }
+
+  return Array.from(set);
+}
+
+export function applyMissionResult(
+  profile: StudentProfile,
+  zoneId: ZoneId,
+  newAttempts: AttemptRecord[],
+  language: Language
+): { updated: StudentProfile; stars: 1 | 2 | 3; earnedIntis: number; newBadges: string[] } {
+  const firstTryCount = newAttempts.filter((a) => a.correctOnFirstTry).length;
+  const totalHints = newAttempts.reduce((acc, a) => acc + a.hintsUsed, 0);
+
+  let stars: 1 | 2 | 3 = 1;
+  if (firstTryCount >= 4 && totalHints <= 1) {
+    stars = 3;
+  } else if (firstTryCount >= 3) {
+    stars = 2;
+  }
+
+  const earnedIntis = 15 + firstTryCount * 5 + stars * 5;
+  const today = todayKey();
+  let nextStreak = profile.streak;
+  if (profile.lastPlayedDate !== today) {
+    nextStreak = profile.streak + 1;
+  }
+
+  // Dificultad adaptativa simple por zona
+  const currentDiff = profile.adaptiveLevel[zoneId] || 1;
+  let nextDiff: 1 | 2 | 3 = currentDiff;
+  if (firstTryCount >= 4 && currentDiff < 3) {
+    nextDiff = (currentDiff + 1) as 1 | 2 | 3;
+  } else if (firstTryCount <= 1 && currentDiff > 1) {
+    nextDiff = (currentDiff - 1) as 1 | 2 | 3;
+  }
+
+  const completion: MissionCompletion = {
+    zoneId,
+    grade: profile.grade,
+    stars,
+    completedAt: new Date().toISOString(),
+    language,
+  };
+
+  const draft: StudentProfile = {
+    ...profile,
+    intis: profile.intis + earnedIntis,
+    streak: nextStreak,
+    lastPlayedDate: today,
+    adaptiveLevel: {
+      ...profile.adaptiveLevel,
+      [zoneId]: nextDiff,
+    },
+    completions: [...profile.completions, completion],
+    attempts: [...profile.attempts, ...newAttempts],
+  };
+
+  const evaluatedBadges = evaluateBadges(draft);
+  const newBadges = evaluatedBadges.filter((b) => !profile.badges.includes(b));
+
+  return {
+    updated: { ...draft, badges: evaluatedBadges },
+    stars,
+    earnedIntis,
+    newBadges,
+  };
+}
+
+export function saveSatisfactionOnLatestCompletion(
+  profile: StudentProfile,
+  rating: number
+): StudentProfile {
+  if (profile.completions.length === 0) return profile;
+  const completions = [...profile.completions];
+  completions[completions.length - 1] = {
+    ...completions[completions.length - 1],
+    satisfactionRating: rating,
+  };
+  return { ...profile, completions };
+}
+
+export function purchaseOrEquipAccessory(
+  profile: StudentProfile,
+  accessoryId: AccessoryId
+): StudentProfile {
+  if (profile.unlockedAccessories.includes(accessoryId)) {
+    return { ...profile, accessory: accessoryId };
+  }
+  const item = SHOP_ITEMS.find((i) => i.id === accessoryId);
+  if (!item || profile.intis < item.price) return profile;
+  return {
+    ...profile,
+    intis: profile.intis - item.price,
+    unlockedAccessories: [...profile.unlockedAccessories, accessoryId],
+    accessory: accessoryId,
+  };
+}
+
+export interface PilotMetricsSummary {
+  totalAttempts: number;
+  firstTryRate: number; // 0..100
+  avgDurationSec: number;
+  avgSatisfaction: number | null;
+  languageCounts: { es: number; en: number };
+  byCapacity: Record<MineduCapacity, { total: number; firstTry: number; rate: number }>;
+  byUmcFocus: Record<UmcFocusArea, { total: number; firstTry: number; rate: number; needsAttention: boolean }>;
+}
+
+export function computePilotMetrics(profiles: StudentProfile[]): PilotMetricsSummary {
+  const allAttempts = profiles.flatMap((p) => p.attempts);
+  const allCompletions = profiles.flatMap((p) => p.completions);
+  const totalAttempts = allAttempts.length;
+  const firstTryTotal = allAttempts.filter((a) => a.correctOnFirstTry).length;
+  const firstTryRate = totalAttempts > 0 ? Math.round((firstTryTotal / totalAttempts) * 100) : 0;
+
+  const avgDurationSec =
+    totalAttempts > 0
+      ? Number(
+          (
+            allAttempts.reduce((acc, a) => acc + a.durationMs, 0) /
+            totalAttempts /
+            1000
+          ).toFixed(1)
+        )
+      : 0;
+
+  const ratings = allCompletions
+    .map((c) => c.satisfactionRating)
+    .filter((r): r is number => typeof r === 'number');
+  const avgSatisfaction =
+    ratings.length > 0
+      ? Number((ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1))
+      : null;
+
+  const languageCounts = {
+    es: allAttempts.filter((a) => a.language === 'es').length,
+    en: allAttempts.filter((a) => a.language === 'en').length,
+  };
+
+  const capacities: MineduCapacity[] = ['traduce', 'comunica', 'estrategias', 'argumenta'];
+  const byCapacity = {} as PilotMetricsSummary['byCapacity'];
+  for (const cap of capacities) {
+    const subset = allAttempts.filter((a) => a.capacity === cap);
+    const ok = subset.filter((a) => a.correctOnFirstTry).length;
+    byCapacity[cap] = {
+      total: subset.length,
+      firstTry: ok,
+      rate: subset.length > 0 ? Math.round((ok / subset.length) * 100) : 0,
+    };
+  }
+
+  const umcAreas: UmcFocusArea[] = ['valor_posicional', 'canje', 'paev', 'fracciones_decimales'];
+  const byUmcFocus = {} as PilotMetricsSummary['byUmcFocus'];
+  for (const area of umcAreas) {
+    const subset = allAttempts.filter((a) => a.umcFocus === area);
+    const ok = subset.filter((a) => a.correctOnFirstTry).length;
+    const rate = subset.length > 0 ? Math.round((ok / subset.length) * 100) : 0;
+    byUmcFocus[area] = {
+      total: subset.length,
+      firstTry: ok,
+      rate,
+      needsAttention: subset.length >= 2 && rate < 65,
+    };
+  }
+
+  return {
+    totalAttempts,
+    firstTryRate,
+    avgDurationSec,
+    avgSatisfaction,
+    languageCounts,
+    byCapacity,
+    byUmcFocus,
+  };
+}
+
+/**
+ * Genera CSV compatible con Excel (con BOM UTF-8) para el equipo evaluador del piloto.
+ */
+export function exportProfilesToCsv(profiles: StudentProfile[]): string {
+  const headers = [
+    'profile_id',
+    'nickname',
+    'grade',
+    'timestamp',
+    'zone_id',
+    'engine',
+    'language',
+    'minedu_capacity',
+    'umc_focus',
+    'minedu_code',
+    'difficulty',
+    'correct_first_try',
+    'attempts',
+    'hints_used',
+    'duration_ms',
+  ];
+
+  const escapeCsv = (val: string | number | boolean): string => {
+    const str = String(val);
+    if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+
+  const rows: string[] = [headers.join(',')];
+  for (const p of profiles) {
+    for (const a of p.attempts) {
+      rows.push(
+        [
+          p.id,
+          p.nickname,
+          a.grade,
+          a.timestamp,
+          a.zoneId,
+          a.engine,
+          a.language,
+          a.capacity,
+          a.umcFocus,
+          a.mineduCode,
+          a.difficulty,
+          a.correctOnFirstTry ? '1' : '0',
+          a.attempts,
+          a.hintsUsed,
+          a.durationMs,
+        ]
+          .map(escapeCsv)
+          .join(',')
+      );
+    }
+  }
+  return `\uFEFF${rows.join('\n')}`;
+}
