@@ -106,8 +106,64 @@ export const UI_TEXT = {
     en: 'We only save your nickname on this device. No accounts or personal data.',
   },
   chooseCompanion: {
-    es: 'Elige tu compañero peruano',
-    en: 'Choose your Peruvian companion',
+    es: 'Elige tu compañero de aventura',
+    en: 'Choose your adventure companion',
+  },
+  companionsButton: {
+    es: 'Compañeros',
+    en: 'Companions',
+  },
+  changeCompanion: {
+    es: 'Cambiar',
+    en: 'Switch',
+  },
+  companionModalTitle: {
+    es: 'Compañeros de Aventura',
+    en: 'Adventure Companions',
+  },
+  companionModalSubtitle: {
+    es: 'Cambia de compañero cuando quieras. ¡Cada acierto suma puntos para tu compañero activo!',
+    en: 'Switch companions anytime. Every correct answer earns points for your active companion!',
+  },
+  activeCompanion: {
+    es: 'Activo',
+    en: 'Active',
+  },
+  selectCompanion: {
+    es: 'Elegir',
+    en: 'Choose',
+  },
+  companionPointsEarned: {
+    es: 'Puntos de compañero',
+    en: 'Companion points',
+  },
+  levelShort: {
+    es: 'Nv.',
+    en: 'Lv.',
+  },
+  tapToCelebrate: {
+    es: '¡Toca a tu compañero para celebrar!',
+    en: 'Tap your companion to celebrate!',
+  },
+  downloadProgress: {
+    es: 'Descargar progreso',
+    en: 'Download progress',
+  },
+  loadProgress: {
+    es: 'Cargar progreso',
+    en: 'Load progress',
+  },
+  progressDownloaded: {
+    es: '¡Progreso del aventurero y su compañero descargado!',
+    en: 'Explorer & companion progress downloaded!',
+  },
+  progressLoaded: {
+    es: '¡Progreso cargado correctamente!',
+    en: 'Progress loaded successfully!',
+  },
+  progressLoadError: {
+    es: 'El archivo no es un respaldo válido de progreso (.json).',
+    en: 'This file is not a valid progress backup (.json).',
   },
   chooseGrade: {
     es: '¿En qué grado estás?',

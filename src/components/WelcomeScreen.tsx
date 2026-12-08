@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Plus, Sparkles, Star, UserPlus } from 'lucide-react';
+import { CheckCircle2, Plus, Sparkles, Star, Upload, UserPlus } from 'lucide-react';
 import type { CompanionId, Grade, Language, StudentProfile } from '../types/curriculum';
 import { GRADE_LABELS, GRADE_SHORT, pickText, UI_TEXT } from '../i18n/translations';
 import { COMPANIONS } from '../curriculum/taxonomy';
 import { PLACEMENT_QUESTIONS, recommendGradeFromPlacement } from '../curriculum/generators';
+import { getCompanionPoints, parseImportedProfileProgress } from '../storage/store';
 import { AvatarBadge } from './AvatarBadge';
 import { playTone } from '../utils/speech';
 
@@ -19,6 +20,7 @@ interface WelcomeScreenProps {
     companion: CompanionId;
     language: Language;
   }) => void;
+  onImportProfile: (profile: StudentProfile) => void;
 }
 
 export function WelcomeScreen({
@@ -27,6 +29,7 @@ export function WelcomeScreen({
   soundEnabled,
   onSelectProfile,
   onCreateProfile,
+  onImportProfile,
 }: WelcomeScreenProps) {
   const [creating, setCreating] = useState(profiles.length === 0);
   const [nickname, setNickname] = useState('');
@@ -36,6 +39,29 @@ export function WelcomeScreen({
   const [placementIdx, setPlacementIdx] = useState(0);
   const [placementScore, setPlacementScore] = useState(0);
   const [placementDone, setPlacementDone] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setImportError(null);
+    try {
+      const text = await file.text();
+      const result = parseImportedProfileProgress(text);
+      if (!result.ok) {
+        playTone('gentle', soundEnabled);
+        setImportError(pickText(UI_TEXT.progressLoadError, language));
+        return;
+      }
+      playTone('fanfare', soundEnabled);
+      onImportProfile(result.profile);
+    } catch {
+      playTone('gentle', soundEnabled);
+      setImportError(pickText(UI_TEXT.progressLoadError, language));
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,6 +117,20 @@ export function WelcomeScreen({
         </p>
       </motion.div>
 
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json,application/json"
+        onChange={handleImportFile}
+        className="hidden"
+      />
+
+      {importError && (
+        <div className="mb-5 px-4 py-3 rounded-2xl bg-rose-50 border-2 border-rose-300 text-rose-900 font-bold text-sm">
+          ⚠️ {importError}
+        </div>
+      )}
+
       {/* Multi-Profile Picker (Home & Classroom) */}
       {!creating && profiles.length > 0 && (
         <motion.section
@@ -102,17 +142,30 @@ export function WelcomeScreen({
             <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-800">
               {pickText(UI_TEXT.selectProfile, language)}
             </h2>
-            <button
-              type="button"
-              onClick={() => {
-                playTone('click', soundEnabled);
-                setCreating(true);
-              }}
-              className="btn-tactile inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm border-b-4 border-emerald-700 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              {pickText(UI_TEXT.newExplorer, language)}
-            </button>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => {
+                  playTone('click', soundEnabled);
+                  fileInputRef.current?.click();
+                }}
+                className="btn-tactile inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold text-sm border-b-4 border-indigo-300 cursor-pointer"
+              >
+                <Upload className="w-4 h-4" />
+                {pickText(UI_TEXT.loadProgress, language)}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playTone('click', soundEnabled);
+                  setCreating(true);
+                }}
+                className="btn-tactile inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm border-b-4 border-emerald-700 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                {pickText(UI_TEXT.newExplorer, language)}
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -136,12 +189,13 @@ export function WelcomeScreen({
                     <div className="text-xs font-bold text-sky-700 bg-sky-100 inline-block px-2 py-0.5 rounded-full mt-0.5">
                       {pickText(GRADE_SHORT[p.grade], language)}
                     </div>
-                    <div className="flex items-center gap-3 mt-2 text-xs font-bold text-slate-600">
+                    <div className="flex items-center gap-3 mt-2 text-xs font-bold text-slate-600 flex-wrap">
                       <span className="inline-flex items-center gap-1">
                         <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
                         {totalStars}
                       </span>
                       <span>🪙 {p.intis}</span>
+                      <span className="text-emerald-700">✨ {getCompanionPoints(p)} pts</span>
                     </div>
                   </div>
                 </button>
@@ -159,20 +213,33 @@ export function WelcomeScreen({
           animate={{ opacity: 1, y: 0 }}
           className="bg-white rounded-3xl p-5 sm:p-8 border-2 border-sky-200 shadow-xl space-y-6"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between flex-wrap gap-2">
             <h2 className="font-display text-xl sm:text-2xl font-bold text-sky-950 flex items-center gap-2">
               <UserPlus className="w-6 h-6 text-sky-600" />
               {pickText(UI_TEXT.createProfileTitle, language)}
             </h2>
-            {profiles.length > 0 && (
+            <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={() => setCreating(false)}
-                className="text-sm font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
+                onClick={() => {
+                  playTone('click', soundEnabled);
+                  fileInputRef.current?.click();
+                }}
+                className="btn-tactile inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold text-xs sm:text-sm border-b-2 border-indigo-300 cursor-pointer"
               >
-                {pickText(UI_TEXT.cancel, language)}
+                <Upload className="w-4 h-4" />
+                {pickText(UI_TEXT.loadProgress, language)}
               </button>
-            )}
+              {profiles.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setCreating(false)}
+                  className="text-sm font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
+                >
+                  {pickText(UI_TEXT.cancel, language)}
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Nickname */}
@@ -215,7 +282,7 @@ export function WelcomeScreen({
                         : 'bg-white border-slate-200 hover:border-sky-300'
                     }`}
                   >
-                    <AvatarBadge companion={c.id} size="md" />
+                    <AvatarBadge companion={c.id} size="md" mood={selected ? 'celebrate' : 'idle'} />
                     <span className="font-display font-bold text-slate-900 mt-2">
                       {pickText(c.name, language)}
                     </span>

@@ -2,6 +2,7 @@ import type {
   AccessoryId,
   AttemptRecord,
   CompanionId,
+  CompanionPointsMap,
   Grade,
   Language,
   MineduCapacity,
@@ -59,6 +60,164 @@ export function saveSettings(settings: AppSettings): void {
   ls.setItem(SETTINGS_KEY, JSON.stringify(settings));
 }
 
+export function createInitialCompanionPoints(): CompanionPointsMap {
+  return {
+    nikki: 0,
+    penguin: 0,
+    fox: 0,
+    llama: 0,
+    bear: 0,
+  };
+}
+
+export function normalizeCompanionPoints(
+  points?: Partial<Record<CompanionId, number>>
+): CompanionPointsMap {
+  const base = createInitialCompanionPoints();
+  if (!points) return base;
+  return {
+    nikki: Math.max(0, Number(points.nikki) || 0),
+    penguin: Math.max(0, Number(points.penguin) || 0),
+    fox: Math.max(0, Number(points.fox) || 0),
+    llama: Math.max(0, Number(points.llama) || 0),
+    bear: Math.max(0, Number(points.bear) || 0),
+  };
+}
+
+export function getCompanionPoints(
+  profile: StudentProfile,
+  companionId: CompanionId = profile.companion
+): number {
+  return profile.companionPoints?.[companionId] ?? 0;
+}
+
+export function getCompanionLevel(points: number): number {
+  return Math.floor(Math.max(0, points) / 50) + 1;
+}
+
+export function calculateAttemptPoints(record: Pick<AttemptRecord, 'correctOnFirstTry'>): number {
+  return record.correctOnFirstTry ? 15 : 10;
+}
+
+export function awardCompanionPoints(
+  profile: StudentProfile,
+  points: number,
+  companionId: CompanionId = profile.companion
+): StudentProfile {
+  if (points <= 0) return profile;
+  const currentMap = normalizeCompanionPoints(profile.companionPoints);
+  return {
+    ...profile,
+    companionPoints: {
+      ...currentMap,
+      [companionId]: currentMap[companionId] + points,
+    },
+  };
+}
+
+export function changeProfileCompanion(
+  profile: StudentProfile,
+  companionId: CompanionId
+): StudentProfile {
+  return {
+    ...profile,
+    companion: companionId,
+    companionPoints: normalizeCompanionPoints(profile.companionPoints),
+  };
+}
+
+const VALID_COMPANIONS: CompanionId[] = ['nikki', 'penguin', 'fox', 'llama', 'bear'];
+const VALID_ACCESSORIES: AccessoryId[] = [
+  'none',
+  'chullo',
+  'sunglasses',
+  'cape',
+  'crown',
+  'scarf',
+  'backpack',
+];
+const VALID_ZONES: ZoneId[] = [
+  'bodega',
+  'metropolitano',
+  'parque',
+  'cocina',
+  'arenales',
+  'jockey',
+];
+
+export const PROGRESS_EXPORT_FORMAT = 'aventura-numerica-lima-progress';
+
+export function createInitialAdaptiveLevel(): Record<ZoneId, 1 | 2 | 3> {
+  return {
+    bodega: 1,
+    metropolitano: 1,
+    parque: 1,
+    cocina: 1,
+    arenales: 1,
+    jockey: 1,
+  };
+}
+
+export function normalizeAdaptiveLevel(
+  levels?: Partial<Record<ZoneId, number>>
+): Record<ZoneId, 1 | 2 | 3> {
+  const base = createInitialAdaptiveLevel();
+  if (!levels) return base;
+  for (const z of VALID_ZONES) {
+    const val = Number(levels[z]);
+    if (val === 1 || val === 2 || val === 3) {
+      base[z] = val;
+    }
+  }
+  return base;
+}
+
+export function normalizeProfile(raw: Partial<StudentProfile>): StudentProfile {
+  const grade = (raw.grade === 2 || raw.grade === 3 || raw.grade === 4 || raw.grade === 5
+    ? raw.grade
+    : 3) as Grade;
+  const companion = VALID_COMPANIONS.includes(raw.companion as CompanionId)
+    ? (raw.companion as CompanionId)
+    : 'nikki';
+  const unlockedRaw = Array.isArray(raw.unlockedAccessories) ? raw.unlockedAccessories : ['none'];
+  const unlockedSet = new Set<AccessoryId>(['none']);
+  for (const acc of unlockedRaw) {
+    const accId = acc as AccessoryId;
+    if (VALID_ACCESSORIES.includes(accId)) unlockedSet.add(accId);
+  }
+  const accessory =
+    VALID_ACCESSORIES.includes(raw.accessory as AccessoryId) &&
+    unlockedSet.has(raw.accessory as AccessoryId)
+      ? (raw.accessory as AccessoryId)
+      : 'none';
+  const language: Language = raw.language === 'en' ? 'en' : 'es';
+
+  return {
+    id:
+      typeof raw.id === 'string' && raw.id.trim().length > 0
+        ? raw.id.trim()
+        : `stu-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+    nickname:
+      typeof raw.nickname === 'string' && raw.nickname.trim().length > 0
+        ? raw.nickname.trim().slice(0, 20)
+        : 'Explorador',
+    grade,
+    companion,
+    companionPoints: normalizeCompanionPoints(raw.companionPoints),
+    accessory,
+    unlockedAccessories: Array.from(unlockedSet),
+    language,
+    intis: Math.max(0, Math.floor(Number(raw.intis) || 0)),
+    streak: Math.max(0, Math.floor(Number(raw.streak) || 0)),
+    lastPlayedDate: typeof raw.lastPlayedDate === 'string' ? raw.lastPlayedDate : null,
+    adaptiveLevel: normalizeAdaptiveLevel(raw.adaptiveLevel),
+    completions: Array.isArray(raw.completions) ? raw.completions : [],
+    attempts: Array.isArray(raw.attempts) ? raw.attempts : [],
+    badges: Array.isArray(raw.badges) ? raw.badges.filter((b): b is string => typeof b === 'string') : [],
+    createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
+  };
+}
+
 export function loadProfiles(): StudentProfile[] {
   const ls = safeStorage();
   if (!ls) return [];
@@ -66,7 +225,8 @@ export function loadProfiles(): StudentProfile[] {
     const raw = ls.getItem(PROFILES_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((p: Partial<StudentProfile>) => normalizeProfile(p));
   } catch {
     return [];
   }
@@ -105,18 +265,14 @@ export function createStudentProfile(params: {
     nickname: params.nickname.trim().slice(0, 20) || 'Explorador',
     grade: params.grade,
     companion: params.companion,
+    companionPoints: createInitialCompanionPoints(),
     accessory: 'none',
     unlockedAccessories: ['none'],
     language: params.language,
     intis: 20, // Bienvenida con 20 Intis
     streak: 0,
     lastPlayedDate: null,
-    adaptiveLevel: {
-      bodega: 1,
-      metropolitano: 1,
-      parque: 1,
-      cocina: 1,
-    },
+    adaptiveLevel: createInitialAdaptiveLevel(),
     completions: [],
     attempts: [],
     badges: [],
@@ -142,6 +298,8 @@ export function evaluateBadges(profile: StudentProfile): string[] {
   if (hasThreeStars('metropolitano')) set.add('base10_master');
   if (hasThreeStars('parque')) set.add('paev_detective');
   if (hasThreeStars('cocina')) set.add('kitchen_chef');
+  if (hasThreeStars('arenales')) set.add('arenales_pro');
+  if (hasThreeStars('jockey')) set.add('jockey_star');
 
   const langsUsed = new Set(profile.attempts.map((a) => a.language));
   if (langsUsed.has('es') && langsUsed.has('en')) {
@@ -387,4 +545,73 @@ export function exportProfilesToCsv(profiles: StudentProfile[]): string {
     }
   }
   return `\uFEFF${rows.join('\n')}`;
+}
+
+export interface ProgressBackupEnvelope {
+  format: typeof PROGRESS_EXPORT_FORMAT;
+  version: 1;
+  exportedAt: string;
+  profile: StudentProfile;
+}
+
+/**
+ * Exporta el progreso completo del aventurero y sus compañeros en formato JSON portátil.
+ */
+export function exportProfileProgress(profile: StudentProfile): string {
+  const envelope: ProgressBackupEnvelope = {
+    format: PROGRESS_EXPORT_FORMAT,
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    profile: normalizeProfile(profile),
+  };
+  return JSON.stringify(envelope, null, 2);
+}
+
+/**
+ * Valida y normaliza un archivo JSON de progreso descargado previamente.
+ */
+export function parseImportedProfileProgress(
+  jsonText: string
+): { ok: true; profile: StudentProfile } | { ok: false; error: 'invalid_json' | 'invalid_format' } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch {
+    return { ok: false, error: 'invalid_json' };
+  }
+
+  if (!parsed || typeof parsed !== 'object') {
+    return { ok: false, error: 'invalid_format' };
+  }
+
+  const record = parsed as Record<string, unknown>;
+  const candidate =
+    record.format === PROGRESS_EXPORT_FORMAT && record.profile && typeof record.profile === 'object'
+      ? (record.profile as Partial<StudentProfile>)
+      : typeof record.nickname === 'string' && typeof record.grade === 'number'
+        ? (record as Partial<StudentProfile>)
+        : null;
+
+  if (!candidate || typeof candidate.nickname !== 'string' || !candidate.nickname.trim()) {
+    return { ok: false, error: 'invalid_format' };
+  }
+
+  return {
+    ok: true,
+    profile: normalizeProfile(candidate),
+  };
+}
+
+/**
+ * Inserta o actualiza el perfil importado en la lista local sin duplicar IDs.
+ */
+export function upsertImportedProfile(
+  profiles: StudentProfile[],
+  imported: StudentProfile
+): StudentProfile[] {
+  const exists = profiles.some((p) => p.id === imported.id);
+  if (exists) {
+    return profiles.map((p) => (p.id === imported.id ? imported : p));
+  }
+  return [...profiles, imported];
 }

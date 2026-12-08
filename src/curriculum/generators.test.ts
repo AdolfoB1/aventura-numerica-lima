@@ -22,7 +22,7 @@ function seededRng(seed: number): () => number {
 
 describe('MINEDU Bilingual Curriculum Generators', () => {
   const grades: Grade[] = [2, 3, 4, 5];
-  const zones: ZoneId[] = ['bodega', 'metropolitano', 'parque', 'cocina'];
+  const zones: ZoneId[] = ['bodega', 'metropolitano', 'parque', 'cocina', 'arenales', 'jockey'];
 
   it('converts numbers including zero placeholders accurately in ES and EN', () => {
     expect(numberToWords(305)).toEqual({ es: 'trescientos cinco', en: 'three hundred five' });

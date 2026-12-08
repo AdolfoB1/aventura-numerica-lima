@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyMissionResult,
+  awardCompanionPoints,
+  calculateAttemptPoints,
+  changeProfileCompanion,
   computePilotMetrics,
   createStudentProfile,
+  exportProfileProgress,
   exportProfilesToCsv,
+  getCompanionLevel,
+  getCompanionPoints,
+  parseImportedProfileProgress,
   PROFILES_KEY,
   purchaseOrEquipAccessory,
   STORAGE_PREFIX,
+  upsertImportedProfile,
 } from './store';
 import type { AttemptRecord } from '../types/curriculum';
 
@@ -111,7 +119,75 @@ describe('Local-First Multi-Profile Store & Pilot Analytics', () => {
       language: 'es',
     });
     expect(stu.companion).toBe('nikki');
+    expect(getCompanionPoints(stu, 'nikki')).toBe(0);
     const equipped = purchaseOrEquipAccessory({ ...stu, intis: 200 }, 'crown');
     expect(equipped.accessory).toBe('crown');
+  });
+
+  it('tracks companion points independently when switching companions mid-adventure', () => {
+    const base = createStudentProfile({
+      nickname: 'Valeria',
+      grade: 3,
+      companion: 'nikki',
+      language: 'es',
+    });
+
+    // First-try correct awards 15 pts; retry/hinted correct awards 10 pts
+    expect(calculateAttemptPoints({ correctOnFirstTry: true })).toBe(15);
+    expect(calculateAttemptPoints({ correctOnFirstTry: false })).toBe(10);
+
+    let stu = awardCompanionPoints(base, 15);
+    stu = awardCompanionPoints(stu, 40);
+    expect(getCompanionPoints(stu, 'nikki')).toBe(55);
+    expect(getCompanionLevel(getCompanionPoints(stu, 'nikki'))).toBe(2);
+
+    // Switch companion to llama and earn points for llama without losing Nikki's points
+    stu = changeProfileCompanion(stu, 'llama');
+    expect(stu.companion).toBe('llama');
+    stu = awardCompanionPoints(stu, 10);
+    expect(getCompanionPoints(stu, 'llama')).toBe(10);
+    expect(getCompanionPoints(stu, 'nikki')).toBe(55);
+  });
+
+  it('exports and imports explorer and companion progress safely and awards Arenales/Jockey badges', () => {
+    let stu = createStudentProfile({
+      nickname: 'Diego',
+      grade: 4,
+      companion: 'nikki',
+      language: 'es',
+    });
+    stu = awardCompanionPoints(stu, 45, 'nikki');
+    stu = changeProfileCompanion(stu, 'fox');
+    stu = awardCompanionPoints(stu, 30, 'fox');
+
+    const attempts = Array.from({ length: 5 }, () => mockAttempt({ zoneId: 'arenales' }));
+    const resArenales = applyMissionResult(stu, 'arenales', attempts, 'es');
+    expect(resArenales.updated.badges).toContain('arenales_pro');
+
+    const attemptsJockey = Array.from({ length: 5 }, () => mockAttempt({ zoneId: 'jockey' }));
+    const resJockey = applyMissionResult(resArenales.updated, 'jockey', attemptsJockey, 'es');
+    expect(resJockey.updated.badges).toContain('jockey_star');
+
+    const exportedJson = exportProfileProgress(resJockey.updated);
+    const parsed = parseImportedProfileProgress(exportedJson);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.profile.nickname).toBe('Diego');
+      expect(parsed.profile.companion).toBe('fox');
+      expect(getCompanionPoints(parsed.profile, 'nikki')).toBe(45);
+      expect(getCompanionPoints(parsed.profile, 'fox')).toBe(30);
+      expect(parsed.profile.badges).toContain('arenales_pro');
+      expect(parsed.profile.badges).toContain('jockey_star');
+
+      const merged = upsertImportedProfile([stu], parsed.profile);
+      expect(merged).toHaveLength(1);
+      expect(merged[0].intis).toBe(resJockey.updated.intis);
+    }
+
+    expect(parseImportedProfileProgress('not json')).toEqual({ ok: false, error: 'invalid_json' });
+    expect(parseImportedProfileProgress('{"hello":"world"}')).toEqual({
+      ok: false,
+      error: 'invalid_format',
+    });
   });
 });

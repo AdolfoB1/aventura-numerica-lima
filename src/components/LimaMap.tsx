@@ -1,9 +1,15 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Award, Play, ShoppingBag, Star, Users } from 'lucide-react';
+import { Award, Download, Play, ShoppingBag, Sparkles, Star, Upload, Users } from 'lucide-react';
 import type { Grade, Language, StudentProfile, ZoneId } from '../types/curriculum';
 import { GRADE_LABELS, pickText, UI_TEXT } from '../i18n/translations';
-import { BADGES, ZONES } from '../curriculum/taxonomy';
+import { BADGES, COMPANIONS, ZONES } from '../curriculum/taxonomy';
+import {
+  exportProfileProgress,
+  getCompanionLevel,
+  getCompanionPoints,
+  parseImportedProfileProgress,
+} from '../storage/store';
 import { AvatarBadge } from './AvatarBadge';
 import { playTone } from '../utils/speech';
 
@@ -14,6 +20,8 @@ interface LimaMapProps {
   onStartZone: (zoneId: ZoneId) => void;
   onChangeGrade: (grade: Grade) => void;
   onOpenShop: () => void;
+  onOpenCompanions: () => void;
+  onImportProfile: (profile: StudentProfile) => void;
   onSwitchProfile: () => void;
 }
 
@@ -24,9 +32,75 @@ export function LimaMap({
   onStartZone,
   onChangeGrade,
   onOpenShop,
+  onOpenCompanions,
+  onImportProfile,
   onSwitchProfile,
 }: LimaMapProps) {
   const [showBadges, setShowBadges] = useState(false);
+  const [celebrateTick, setCelebrateTick] = useState(0);
+  const [progressNotice, setProgressNotice] = useState<{
+    type: 'ok' | 'err';
+    text: string;
+  } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const activeCompanion = COMPANIONS.find((c) => c.id === profile.companion) || COMPANIONS[0];
+  const activePoints = getCompanionPoints(profile);
+  const activeLevel = getCompanionLevel(activePoints);
+
+  const showNotice = (type: 'ok' | 'err', text: string) => {
+    setProgressNotice({ type, text });
+    window.setTimeout(() => {
+      setProgressNotice((curr) => (curr?.text === text ? null : curr));
+    }, 3500);
+  };
+
+  const handleDownloadProgress = () => {
+    playTone('coin', soundEnabled);
+    const json = exportProfileProgress(profile);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const slug = (s: string) =>
+      s
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'aventurero';
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `progreso-${slug(profile.nickname)}-${profile.companion}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setCelebrateTick((t) => t + 1);
+    showNotice('ok', pickText(UI_TEXT.progressDownloaded, language));
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const result = parseImportedProfileProgress(text);
+      if (!result.ok) {
+        playTone('gentle', soundEnabled);
+        showNotice('err', pickText(UI_TEXT.progressLoadError, language));
+        return;
+      }
+      playTone('fanfare', soundEnabled);
+      onImportProfile(result.profile);
+      setCelebrateTick((t) => t + 1);
+      showNotice(
+        'ok',
+        `${pickText(UI_TEXT.progressLoaded, language)} (${result.profile.nickname})`
+      );
+    } catch {
+      playTone('gentle', soundEnabled);
+      showNotice('err', pickText(UI_TEXT.progressLoadError, language));
+    }
+  };
 
   const getBestStars = (zoneId: ZoneId): number => {
     const matches = profile.completions.filter(
@@ -45,7 +119,14 @@ export function LimaMap({
         className="bg-white rounded-3xl p-5 sm:p-6 border-2 border-amber-200 shadow-md mb-6 flex flex-col md:flex-row items-center justify-between gap-5"
       >
         <div className="flex items-center gap-4 w-full md:w-auto">
-          <AvatarBadge companion={profile.companion} accessory={profile.accessory} size="lg" />
+          <AvatarBadge
+            companion={profile.companion}
+            accessory={profile.accessory}
+            size="lg"
+            celebrateTrigger={celebrateTick}
+            interactive
+            onCelebrate={() => playTone('coin', soundEnabled)}
+          />
           <div className="min-w-0">
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-sky-950 truncate">
               {language === 'es' ? `¡Hola, ${profile.nickname}!` : `Hi, ${profile.nickname}!`}
@@ -53,6 +134,26 @@ export function LimaMap({
             <p className="text-slate-600 text-sm sm:text-base font-semibold">
               {pickText(UI_TEXT.mapGreeting, language)}
             </p>
+            {/* Active Companion Points Chip */}
+            <div className="flex flex-wrap items-center gap-2 mt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  playTone('click', soundEnabled);
+                  onOpenCompanions();
+                }}
+                title={pickText(UI_TEXT.companionModalTitle, language)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 font-extrabold text-xs transition cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                <span>{pickText(activeCompanion.name, language)}</span>
+                <span>·</span>
+                <span>{activePoints} pts</span>
+                <span className="text-emerald-700">
+                  ({pickText(UI_TEXT.levelShort, language)} {activeLevel})
+                </span>
+              </button>
+            </div>
             {/* Quick Grade Switcher (useful for home & mixed-ability practice) */}
             <div className="flex flex-wrap gap-1.5 mt-2.5">
               {([2, 3, 4, 5] as Grade[]).map((g) => (
@@ -90,6 +191,18 @@ export function LimaMap({
             type="button"
             onClick={() => {
               playTone('click', soundEnabled);
+              onOpenCompanions();
+            }}
+            className="btn-tactile inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-extrabold text-sm border-b-4 border-sky-300 cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4 text-sky-600" />
+            {pickText(UI_TEXT.companionsButton, language)}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playTone('click', soundEnabled);
               onOpenShop();
             }}
             className="btn-tactile inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-extrabold text-sm border-b-4 border-amber-600 cursor-pointer"
@@ -112,6 +225,37 @@ export function LimaMap({
 
           <button
             type="button"
+            onClick={handleDownloadProgress}
+            title={pickText(UI_TEXT.downloadProgress, language)}
+            className="btn-tactile inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold text-sm border-b-4 border-emerald-300 cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+            <span>{pickText(UI_TEXT.downloadProgress, language)}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playTone('click', soundEnabled);
+              fileInputRef.current?.click();
+            }}
+            title={pickText(UI_TEXT.loadProgress, language)}
+            className="btn-tactile inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold text-sm border-b-4 border-indigo-300 cursor-pointer"
+          >
+            <Upload className="w-4 h-4" />
+            <span>{pickText(UI_TEXT.loadProgress, language)}</span>
+          </button>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            onChange={handleFileChange}
+            className="hidden"
+          />
+
+          <button
+            type="button"
             onClick={() => {
               playTone('click', soundEnabled);
               onSwitchProfile();
@@ -123,6 +267,19 @@ export function LimaMap({
           </button>
         </div>
       </motion.section>
+
+      {progressNotice && (
+        <div
+          className={`mb-5 px-4 py-3 rounded-2xl border-2 font-bold text-sm ${
+            progressNotice.type === 'ok'
+              ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+              : 'bg-rose-50 border-rose-300 text-rose-900'
+          }`}
+        >
+          {progressNotice.type === 'ok' ? '✓ ' : '⚠️ '}
+          {progressNotice.text}
+        </div>
+      )}
 
       {/* Badges Drawer */}
       {showBadges && (

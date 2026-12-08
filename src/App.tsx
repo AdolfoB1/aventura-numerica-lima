@@ -10,6 +10,8 @@ import type {
 } from './types/curriculum';
 import {
   applyMissionResult,
+  awardCompanionPoints,
+  changeProfileCompanion,
   createStudentProfile,
   loadActiveProfileId,
   loadProfiles,
@@ -19,6 +21,7 @@ import {
   saveProfiles,
   saveSatisfactionOnLatestCompletion,
   saveSettings,
+  upsertImportedProfile,
 } from './storage/store';
 import { pickText, UI_TEXT } from './i18n/translations';
 import { Header } from './components/Header';
@@ -26,6 +29,7 @@ import { WelcomeScreen } from './components/WelcomeScreen';
 import { LimaMap } from './components/LimaMap';
 import { MissionRunner } from './components/MissionRunner';
 import { ShopModal } from './components/ShopModal';
+import { CompanionModal } from './components/CompanionModal';
 import { AdultPanel } from './components/AdultPanel';
 import { playTone } from './utils/speech';
 
@@ -41,7 +45,7 @@ function parseHashView(hasActiveProfile: boolean): ViewState {
   if (hash === '/adult') return { name: 'adult' };
   if (hash.startsWith('/mission/') && hasActiveProfile) {
     const zone = hash.replace('/mission/', '') as ZoneId;
-    if (['bodega', 'metropolitano', 'parque', 'cocina'].includes(zone)) {
+    if (['bodega', 'metropolitano', 'parque', 'cocina', 'arenales', 'jockey'].includes(zone)) {
       return { name: 'mission', zoneId: zone };
     }
   }
@@ -60,6 +64,7 @@ export function App() {
 
   const [view, setView] = useState<ViewState>(() => parseHashView(Boolean(activeProfileId)));
   const [shopOpen, setShopOpen] = useState(false);
+  const [companionModalOpen, setCompanionModalOpen] = useState(false);
 
   const activeProfile = profiles.find((p) => p.id === activeProfileId) || null;
 
@@ -153,6 +158,21 @@ export function App() {
     updateActiveProfile((p) => purchaseOrEquipAccessory(p, accessoryId));
   };
 
+  const handleChangeCompanion = (companionId: CompanionId) => {
+    updateActiveProfile((p) => changeProfileCompanion(p, companionId));
+  };
+
+  const handleAwardCompanionPoints = (points: number, companionId: CompanionId) => {
+    updateActiveProfile((p) => awardCompanionPoints(p, points, companionId));
+  };
+
+  const handleImportProfile = (imported: StudentProfile) => {
+    setProfiles((prev) => upsertImportedProfile(prev, imported));
+    setActiveProfileId(imported.id);
+    setSettings((s) => ({ ...s, language: imported.language }));
+    navigate({ name: 'map' });
+  };
+
   const handleCompleteMission = (
     zoneId: ZoneId,
     attempts: AttemptRecord[],
@@ -208,6 +228,7 @@ export function App() {
             soundEnabled={settings.soundEnabled}
             onSelectProfile={handleSelectProfile}
             onCreateProfile={handleCreateProfile}
+            onImportProfile={handleImportProfile}
           />
         )}
 
@@ -219,6 +240,8 @@ export function App() {
             onStartZone={(zoneId) => navigate({ name: 'mission', zoneId })}
             onChangeGrade={handleChangeGrade}
             onOpenShop={() => setShopOpen(true)}
+            onOpenCompanions={() => setCompanionModalOpen(true)}
+            onImportProfile={handleImportProfile}
             onSwitchProfile={() => navigate({ name: 'welcome' })}
           />
         )}
@@ -229,6 +252,8 @@ export function App() {
             profile={activeProfile}
             language={settings.language}
             soundEnabled={settings.soundEnabled}
+            onAwardCompanionPoints={handleAwardCompanionPoints}
+            onOpenCompanions={() => setCompanionModalOpen(true)}
             onCompleteMission={handleCompleteMission}
             onRateSatisfaction={handleRateSatisfaction}
             onExit={() => navigate({ name: 'map' })}
@@ -252,6 +277,16 @@ export function App() {
           soundEnabled={settings.soundEnabled}
           onSelectAccessory={handleSelectAccessory}
           onClose={() => setShopOpen(false)}
+        />
+      )}
+
+      {companionModalOpen && activeProfile && (
+        <CompanionModal
+          profile={activeProfile}
+          language={settings.language}
+          soundEnabled={settings.soundEnabled}
+          onSelectCompanion={handleChangeCompanion}
+          onClose={() => setCompanionModalOpen(false)}
         />
       )}
 

@@ -125,6 +125,46 @@ export const ZONES: ZoneDefinition[] = [
       5: { es: 'Fracciones equivalentes, múltiplos y primos', en: 'Equivalent fractions, multiples & primes' },
     },
   },
+  {
+    id: 'arenales',
+    engine: 'paev',
+    emoji: '🎮',
+    title: { es: 'Centro Comercial Arenales', en: 'Centro Comercial Arenales' },
+    subtitle: {
+      es: 'Retos de mangas, arcade, coleccionables y compras en Soles',
+      en: 'Manga, arcade, collectibles & Soles shopping quests',
+    },
+    locationTag: { es: 'Lince · Lima', en: 'Lince · Lima' },
+    gradient: 'from-violet-500 to-indigo-600',
+    borderColor: 'border-violet-300',
+    badgeBg: 'bg-violet-100 text-violet-800',
+    gradeTopics: {
+      2: { es: 'Compras en Soles y retos de cartas y fichas', en: 'Soles shopping & card/token word problems' },
+      3: { es: 'Vueltos, comparaciones y colecciones', en: 'Change, comparisons & collections' },
+      4: { es: 'Compras con S/ 0.50 y retos multiplicativos', en: 'Half-soles shopping & multiplicative quests' },
+      5: { es: 'Decimales en Soles y retos multietapa arcade', en: 'Soles decimals & multi-step arcade quests' },
+    },
+  },
+  {
+    id: 'jockey',
+    engine: 'bodega',
+    emoji: '🛍️',
+    title: { es: 'Jockey Plaza', en: 'Jockey Plaza' },
+    subtitle: {
+      es: 'Compras en tiendas, cine, heladería y cálculo rápido',
+      en: 'Mall shopping, cinema, ice cream & fast math',
+    },
+    locationTag: { es: 'Santiago de Surco · Lima', en: 'Surco · Lima' },
+    gradient: 'from-cyan-500 to-teal-600',
+    borderColor: 'border-cyan-300',
+    badgeBg: 'bg-cyan-100 text-cyan-800',
+    gradeTopics: {
+      2: { es: 'Pagos exactos en Soles y cálculo mental', en: 'Exact Soles payments & mental math' },
+      3: { es: 'Vueltos hasta S/ 100 y arreglos visuales', en: 'Change up to S/ 100 & visual arrays' },
+      4: { es: 'Compras con S/ 0.50 y fracciones visuales', en: 'Half-soles shopping & visual fractions' },
+      5: { es: 'Soles con céntimos, múltiplos y fracciones', en: 'Soles & cents, multiples & fractions' },
+    },
+  },
 ];
 
 export const SHOP_ITEMS: ShopItem[] = [
@@ -214,6 +254,20 @@ export const BADGES: BadgeDefinition[] = [
     title: { es: 'Chef Matemático', en: 'Math Chef' },
     description: { es: 'Brillas en fracciones y cálculo mental.', en: 'You shine at fractions & mental math.' },
     conditionText: { es: '3 estrellas en La Cocina Limeña', en: '3 stars at Lima Kitchen Lab' },
+  },
+  {
+    id: 'arenales_pro',
+    emoji: '🎮',
+    title: { es: 'Coleccionista de Arenales', en: 'Arenales Collector' },
+    description: { es: 'Dominas las compras y retos de Arenales.', en: 'You master Arenales shopping & quests.' },
+    conditionText: { es: '3 estrellas en Centro Comercial Arenales', en: '3 stars at Centro Comercial Arenales' },
+  },
+  {
+    id: 'jockey_star',
+    emoji: '🛍️',
+    title: { es: 'Estrella del Jockey Plaza', en: 'Jockey Plaza Star' },
+    description: { es: 'Brillas calculando compras y ofertas en el mall.', en: 'You shine calculating mall purchases & deals.' },
+    conditionText: { es: '3 estrellas en Jockey Plaza', en: '3 stars at Jockey Plaza' },
   },
   {
     id: 'bilingual_hero',

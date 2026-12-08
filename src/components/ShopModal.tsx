@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Coins, X } from 'lucide-react';
 import type { AccessoryId, Language, StudentProfile } from '../types/curriculum';
 import { pickText, UI_TEXT } from '../i18n/translations';
@@ -20,6 +21,7 @@ export function ShopModal({
   onSelectAccessory,
   onClose,
 }: ShopModalProps) {
+  const [celebrateTick, setCelebrateTick] = useState(0);
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border-4 border-amber-300 shadow-2xl p-5 sm:p-6">
@@ -42,7 +44,12 @@ export function ShopModal({
         {/* Preview */}
         <div className="flex items-center justify-between bg-gradient-to-r from-amber-50 to-sky-50 p-4 rounded-2xl border border-amber-200 mb-5">
           <div className="flex items-center gap-4">
-            <AvatarBadge companion={profile.companion} accessory={profile.accessory} size="lg" />
+            <AvatarBadge
+              companion={profile.companion}
+              accessory={profile.accessory}
+              size="lg"
+              celebrateTrigger={celebrateTick}
+            />
             <div>
               <div className="font-display font-bold text-xl text-slate-900">{profile.nickname}</div>
               <div className="inline-flex items-center gap-1.5 text-amber-800 font-extrabold mt-1">
@@ -89,6 +96,7 @@ export function ShopModal({
                   onClick={() => {
                     playTone(owned ? 'click' : 'coin', soundEnabled);
                     onSelectAccessory(item.id);
+                    setCelebrateTick((t) => t + 1);
                   }}
                   className={`btn-tactile shrink-0 px-3.5 py-2 rounded-xl font-extrabold text-xs cursor-pointer ${
                     equipped

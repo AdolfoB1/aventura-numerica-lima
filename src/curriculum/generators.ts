@@ -1105,13 +1105,50 @@ const BODEGA_ITEMS: Array<{ emoji: string; name: BilingualText }> = [
   { emoji: '🍪', name: { es: 'Caja de alfajores', en: 'Box of alfajores' } },
 ];
 
+const ARENALES_ITEMS: Array<{ emoji: string; name: BilingualText }> = [
+  { emoji: '📚', name: { es: 'Tomo de manga', en: 'Manga volume' } },
+  { emoji: '🃏', name: { es: 'Sobre de cartas coleccionables', en: 'Trading card booster pack' } },
+  { emoji: '🧋', name: { es: 'Vaso de bubble tea', en: 'Bubble tea cup' } },
+  { emoji: '🐱', name: { es: 'Peluche de gatito pixel', en: 'Pixel kitty plushie' } },
+  { emoji: '🕹️', name: { es: 'Pack de fichas de arcade', en: 'Arcade token pack' } },
+  { emoji: '✨', name: { es: 'Set de stickers holográficos', en: 'Holographic sticker pack' } },
+  { emoji: '🔑', name: { es: 'Llavero de anime', en: 'Anime keychain' } },
+  { emoji: '👾', name: { es: 'Figura chibi retro', en: 'Retro chibi figure' } },
+];
+
+const JOCKEY_ITEMS: Array<{ emoji: string; name: BilingualText }> = [
+  { emoji: '🍿', name: { es: 'Combo de cine y canchita', en: 'Cinema popcorn combo' } },
+  { emoji: '🍨', name: { es: 'Helado artesanal doble', en: 'Double artisan gelato' } },
+  { emoji: '📖', name: { es: 'Libro de aventuras', en: 'Adventure book' } },
+  { emoji: '⚽', name: { es: 'Pelota de fútbol', en: 'Soccer ball' } },
+  { emoji: '⛸️', name: { es: 'Entrada de patinaje', en: 'Skating rink ticket' } },
+  { emoji: '🧩', name: { es: 'Rompecabezas 3D', en: '3D puzzle set' } },
+  { emoji: '🥤', name: { es: 'Batido de lúcuma', en: 'Lucuma smoothie' } },
+  { emoji: '🎒', name: { es: 'Estuche escolar', en: 'School pencil case' } },
+];
+
+interface ShopTheme {
+  zoneId: ZoneId;
+  items: Array<{ emoji: string; name: BilingualText }>;
+  placeLabel: BilingualText;
+}
+
+const DEFAULT_BODEGA_THEME: ShopTheme = {
+  zoneId: 'bodega',
+  items: BODEGA_ITEMS,
+  placeLabel: { es: 'la bodega', en: 'the bodega' },
+};
+
 export function generateBodegaChallenge(
   grade: Grade,
   difficulty: 1 | 2 | 3,
   indexInMission: number,
-  rng: Rng = Math.random
+  rng: Rng = Math.random,
+  theme: ShopTheme = DEFAULT_BODEGA_THEME
 ): BodegaChallenge {
-  const item = BODEGA_ITEMS[indexInMission % BODEGA_ITEMS.length];
+  const item = theme.items[indexInMission % theme.items.length];
+  const targetZoneId = theme.zoneId;
+  const place = theme.placeLabel;
   const mode: 'pay_exact' | 'give_change' =
     grade === 2 && indexInMission % 2 === 0 ? 'pay_exact' : indexInMission % 2 === 0 ? 'pay_exact' : 'give_change';
 
@@ -1124,7 +1161,7 @@ export function generateBodegaChallenge(
     return {
       id: nextId('bod'),
       grade,
-      zoneId: 'bodega',
+      zoneId: targetZoneId,
       engine: 'bodega',
       difficulty,
       mode,
@@ -1140,12 +1177,12 @@ export function generateBodegaChallenge(
       prompt:
         mode === 'pay_exact'
           ? {
-              es: `Quieres comprar "${item.name.es}" a ${formatSoles(priceCents)}. Coloca el monto exacto en la bandeja.`,
-              en: `You want to buy "${item.name.en}" for ${formatSoles(priceCents)}. Put the exact amount on the tray.`,
+              es: `En ${place.es} compras "${item.name.es}" a ${formatSoles(priceCents)}. Coloca el monto exacto en la bandeja.`,
+              en: `At ${place.en} you buy "${item.name.en}" for ${formatSoles(priceCents)}. Put the exact amount on the tray.`,
             }
           : {
-              es: `"${item.name.es}" cuesta ${formatSoles(priceCents)} y el cliente paga con ${formatSoles(paidCents!)}. Entrega el vuelto exacto.`,
-              en: `"${item.name.en}" costs ${formatSoles(priceCents)} and the customer pays with ${formatSoles(paidCents!)}. Give the exact change.`,
+              es: `En ${place.es}, "${item.name.es}" cuesta ${formatSoles(priceCents)} y pagan con ${formatSoles(paidCents!)}. Entrega el vuelto exacto.`,
+              en: `At ${place.en}, "${item.name.en}" costs ${formatSoles(priceCents)} and they pay with ${formatSoles(paidCents!)}. Give the exact change.`,
             },
       hint1:
         mode === 'pay_exact'
@@ -1183,7 +1220,7 @@ export function generateBodegaChallenge(
     return {
       id: nextId('bod'),
       grade,
-      zoneId: 'bodega',
+      zoneId: targetZoneId,
       engine: 'bodega',
       difficulty,
       mode,
@@ -1199,12 +1236,12 @@ export function generateBodegaChallenge(
       prompt:
         mode === 'pay_exact'
           ? {
-              es: `En la bodega compras "${item.name.es}" por ${formatSoles(priceCents)}. Arma el pago exacto.`,
-              en: `At the bodega you buy "${item.name.en}" for ${formatSoles(priceCents)}. Build the exact payment.`,
+              es: `En ${place.es} compras "${item.name.es}" por ${formatSoles(priceCents)}. Arma el pago exacto.`,
+              en: `At ${place.en} you buy "${item.name.en}" for ${formatSoles(priceCents)}. Build the exact payment.`,
             }
           : {
-              es: `"${item.name.es}" cuesta ${formatSoles(priceCents)} y pagan con un billete de ${formatSoles(paidCents!)}. Da el vuelto.`,
-              en: `"${item.name.en}" costs ${formatSoles(priceCents)} and they pay with a ${formatSoles(paidCents!)} bill. Give the change.`,
+              es: `En ${place.es}, "${item.name.es}" cuesta ${formatSoles(priceCents)} y pagan con un billete de ${formatSoles(paidCents!)}. Da el vuelto.`,
+              en: `At ${place.en}, "${item.name.en}" costs ${formatSoles(priceCents)} and they pay with a ${formatSoles(paidCents!)} bill. Give the change.`,
             },
       hint1:
         mode === 'pay_exact'
@@ -1237,7 +1274,7 @@ export function generateBodegaChallenge(
     return {
       id: nextId('bod'),
       grade,
-      zoneId: 'bodega',
+      zoneId: targetZoneId,
       engine: 'bodega',
       difficulty,
       mode,
@@ -1253,12 +1290,12 @@ export function generateBodegaChallenge(
       prompt:
         mode === 'pay_exact'
           ? {
-              es: `"${item.name.es}" cuesta ${formatSoles(priceCents)}. Usa billetes y monedas (¡incluye céntimos!) para pagar exacto.`,
-              en: `"${item.name.en}" costs ${formatSoles(priceCents)}. Use bills and coins (including cents!) to pay exactly.`,
+              es: `En ${place.es}, "${item.name.es}" cuesta ${formatSoles(priceCents)}. Usa billetes y monedas (¡incluye céntimos!) para pagar exacto.`,
+              en: `At ${place.en}, "${item.name.en}" costs ${formatSoles(priceCents)}. Use bills and coins (including cents!) to pay exactly.`,
             }
           : {
-              es: `"${item.name.es}" cuesta ${formatSoles(priceCents)} y pagan con ${formatSoles(paidCents!)}. Entrega el vuelto exacto.`,
-              en: `"${item.name.en}" costs ${formatSoles(priceCents)} and they pay with ${formatSoles(paidCents!)}. Give the exact change.`,
+              es: `En ${place.es}, "${item.name.es}" cuesta ${formatSoles(priceCents)} y pagan con ${formatSoles(paidCents!)}. Entrega el vuelto exacto.`,
+              en: `At ${place.en}, "${item.name.en}" costs ${formatSoles(priceCents)} and they pay with ${formatSoles(paidCents!)}. Give the exact change.`,
             },
       hint1: {
         es: `Recuerda: dos monedas de 50 céntimos (S/ 0.50) forman S/ 1.00 completo.`,
@@ -1286,7 +1323,7 @@ export function generateBodegaChallenge(
   return {
     id: nextId('bod'),
     grade,
-    zoneId: 'bodega',
+    zoneId: targetZoneId,
     engine: 'bodega',
     difficulty,
     mode,
@@ -1302,12 +1339,12 @@ export function generateBodegaChallenge(
     prompt:
       mode === 'pay_exact'
         ? {
-            es: `La boleta marca ${formatSoles(priceCents)} por "${item.name.es}". Arma el pago exacto con Soles y céntimos.`,
-            en: `The receipt shows ${formatSoles(priceCents)} for "${item.name.en}". Build the exact payment with Soles & cents.`,
+            es: `La boleta de ${place.es} marca ${formatSoles(priceCents)} por "${item.name.es}". Arma el pago exacto con Soles y céntimos.`,
+            en: `The receipt at ${place.en} shows ${formatSoles(priceCents)} for "${item.name.en}". Build the exact payment with Soles & cents.`,
           }
         : {
-            es: `"${item.name.es}" cuesta ${formatSoles(priceCents)} y pagan con ${formatSoles(paidCents!)}. Calcula y arma el vuelto decimal.`,
-            en: `"${item.name.en}" costs ${formatSoles(priceCents)} and they pay with ${formatSoles(paidCents!)}. Calculate and build the decimal change.`,
+            es: `En ${place.es}, "${item.name.es}" cuesta ${formatSoles(priceCents)} y pagan con ${formatSoles(paidCents!)}. Calcula y arma el vuelto decimal.`,
+            en: `At ${place.en}, "${item.name.en}" costs ${formatSoles(priceCents)} and they pay with ${formatSoles(paidCents!)}. Calculate and build the decimal change.`,
           },
     hint1:
       mode === 'pay_exact'
@@ -1763,6 +1800,283 @@ export function generateFractionMentalChallenge(
   };
 }
 
+const ARENALES_THEME: ShopTheme = {
+  zoneId: 'arenales',
+  items: ARENALES_ITEMS,
+  placeLabel: { es: 'el Centro Comercial Arenales', en: 'Centro Comercial Arenales' },
+};
+
+const JOCKEY_THEME: ShopTheme = {
+  zoneId: 'jockey',
+  items: JOCKEY_ITEMS,
+  placeLabel: { es: 'el Jockey Plaza', en: 'Jockey Plaza' },
+};
+
+function generateArenalesPaevChallenge(
+  grade: Grade,
+  difficulty: 1 | 2 | 3,
+  indexInMission: number,
+  rng: Rng = Math.random
+): PaevChallenge {
+  const kidNames = ['Mateo', 'Sofía', 'Camila', 'Diego', 'Valentina', 'Lucas'];
+  const n1 = pick(kidNames, rng);
+  const n2 = pick(kidNames.filter((n) => n !== n1), rng);
+
+  if (grade === 2) {
+    const start = randInt(16, 44, rng);
+    const added = randInt(9, 25, rng);
+    const ans = start + added;
+    return {
+      id: nextId('arn-paev'),
+      grade,
+      zoneId: 'arenales',
+      engine: 'paev',
+      difficulty,
+      paevCategory: 'cambio',
+      capacity: 'traduce',
+      umcFocus: 'paev',
+      mineduCode: 'C1-2G-PAEV-ARENALES',
+      prompt: {
+        es: 'Resuelve este reto de coleccionables en el Centro Comercial Arenales.',
+        en: 'Solve this collectibles quest at Centro Comercial Arenales.',
+      },
+      story: {
+        es: `${n1} tenía ${start} cartas coleccionables y compró ${added} cartas nuevas en una tienda de Arenales.`,
+        en: `${n1} had ${start} trading cards and bought ${added} new cards at a shop in Arenales.`,
+      },
+      question: {
+        es: `¿Cuántas cartas coleccionables tiene ${n1} ahora?`,
+        en: `How many trading cards does ${n1} have now?`,
+      },
+      correctAnswer: ans,
+      unit: { es: 'cartas', en: 'cards' },
+      operationLabel: `${start} + ${added} = ${ans}`,
+      options: makeUniqueOptions(ans, [Math.abs(start - added), ans + 10, ans - 2], rng),
+      barModel: {
+        type: 'part_whole',
+        topLabel: { es: 'Total de cartas', en: 'Total cards' },
+        topValue: '?',
+        parts: [
+          { label: { es: 'Inicio', en: 'Start' }, value: String(start), color: 'sky' },
+          { label: { es: 'Compradas', en: 'Bought' }, value: `+${added}`, color: 'emerald' },
+        ],
+      },
+      hint1: {
+        es: `Al comprar cartas nuevas, la colección aumenta: suma ${start} + ${added}.`,
+        en: `Buying new cards increases the collection: add ${start} + ${added}.`,
+      },
+      hint2: {
+        es: `Mira el esquema de barras: junta las dos partes (${start} y ${added}).`,
+        en: `Look at the bar model: join both parts (${start} and ${added}).`,
+      },
+      explanation: {
+        es: `¡Genial! ${start} + ${added} = ${ans} cartas coleccionables en total.`,
+        en: `Awesome! ${start} + ${added} = ${ans} trading cards in total.`,
+      },
+    };
+  }
+
+  if (grade === 3) {
+    const base = randInt(24, 58, rng);
+    const diff = randInt(12, 28, rng);
+    const ans = base + diff;
+    return {
+      id: nextId('arn-paev'),
+      grade,
+      zoneId: 'arenales',
+      engine: 'paev',
+      difficulty,
+      paevCategory: 'comparacion',
+      capacity: 'traduce',
+      umcFocus: 'paev',
+      mineduCode: 'C1-3G-PAEV-ARENALES',
+      prompt: {
+        es: 'Compara los puntajes del torneo arcade en Arenales.',
+        en: 'Compare the arcade tournament scores at Arenales.',
+      },
+      story: {
+        es: `En el salón de arcade de Arenales, ${n1} ganó ${base} tickets. ${n2} ganó ${diff} tickets más que ${n1}.`,
+        en: `At the Arenales arcade, ${n1} won ${base} tickets. ${n2} won ${diff} more tickets than ${n1}.`,
+      },
+      question: {
+        es: `¿Cuántos tickets ganó ${n2}?`,
+        en: `How many tickets did ${n2} win?`,
+      },
+      correctAnswer: ans,
+      unit: { es: 'tickets', en: 'tickets' },
+      operationLabel: `${base} + ${diff} = ${ans}`,
+      options: makeUniqueOptions(ans, [Math.max(2, base - diff), ans + 10, ans - 4], rng),
+      barModel: {
+        type: 'comparison',
+        topLabel: { es: `Tickets de ${n2}`, en: `${n2}'s tickets` },
+        topValue: '?',
+        parts: [
+          { label: { es: `${n1}`, en: `${n1}` }, value: String(base), color: 'sky' },
+          { label: { es: 'Más', en: 'More' }, value: `+${diff}`, color: 'amber' },
+        ],
+      },
+      hint1: {
+        es: `${n2} tiene MÁS tickets que ${n1}, así que suma ${base} + ${diff}.`,
+        en: `${n2} has MORE tickets than ${n1}, so add ${base} + ${diff}.`,
+      },
+      hint2: {
+        es: `Usa el esquema de barras: ${base} + ${diff} = ${ans}.`,
+        en: `Check the bar model: ${base} + ${diff} = ${ans}.`,
+      },
+      explanation: {
+        es: `¡Perfecto! ${base} + ${diff} = ${ans} tickets para ${n2}.`,
+        en: `Perfect! ${base} + ${diff} = ${ans} tickets for ${n2}.`,
+      },
+    };
+  }
+
+  if (grade === 4) {
+    const packs = randInt(4, 8, rng);
+    const perPack = randInt(6, 12, rng);
+    const ans = packs * perPack;
+    return {
+      id: nextId('arn-paev'),
+      grade,
+      zoneId: 'arenales',
+      engine: 'paev',
+      difficulty,
+      paevCategory: 'multiplicativo',
+      capacity: 'estrategias',
+      umcFocus: 'paev',
+      mineduCode: 'C3-4G-PAEV-ARENALES',
+      prompt: {
+        es: 'Calcula el total de stickers coleccionables en Arenales.',
+        en: 'Calculate the total collectible stickers at Arenales.',
+      },
+      story: {
+        es: `${n1} compró ${packs} sobres de stickers holográficos en Arenales. Cada sobre trae exactamente ${perPack} stickers.`,
+        en: `${n1} bought ${packs} holographic sticker packs at Arenales. Each pack has exactly ${perPack} stickers.`,
+      },
+      question: {
+        es: `¿Cuántos stickers reunió ${n1} en total?`,
+        en: `How many stickers did ${n1} collect in total?`,
+      },
+      correctAnswer: ans,
+      unit: { es: 'stickers', en: 'stickers' },
+      operationLabel: `${packs} × ${perPack} = ${ans}`,
+      options: makeUniqueOptions(ans, [packs + perPack, ans + perPack, Math.max(4, ans - perPack)], rng),
+      barModel: {
+        type: 'equal_groups',
+        topLabel: { es: `${packs} sobres iguales`, en: `${packs} equal packs` },
+        topValue: '?',
+        parts: Array.from({ length: Math.min(packs, 5) }, (_, idx) => ({
+          label:
+            idx === 4 && packs > 5
+              ? { es: `×${packs - 4} más`, en: `×${packs - 4} more` }
+              : { es: `Sobre ${idx + 1}`, en: `Pack ${idx + 1}` },
+          value: String(perPack),
+          color: idx % 2 === 0 ? ('sky' as const) : ('emerald' as const),
+        })),
+      },
+      hint1: {
+        es: `Hay ${packs} grupos iguales de ${perPack} stickers: multiplica ${packs} × ${perPack}.`,
+        en: `There are ${packs} equal groups of ${perPack} stickers: multiply ${packs} × ${perPack}.`,
+      },
+      hint2: {
+        es: `Multiplica ${packs} × ${perPack} para encontrar el total.`,
+        en: `Multiply ${packs} × ${perPack} to find the total.`,
+      },
+      explanation: {
+        es: `¡Excelente! ${packs} × ${perPack} = ${ans} stickers holográficos.`,
+        en: `Excellent! ${packs} × ${perPack} = ${ans} holographic stickers.`,
+      },
+    };
+  }
+
+  // Grade 5: 2-step manga / arcade points challenge
+  const boxes = randInt(5, 9, rng);
+  const perBox = randInt(8, 14, rng);
+  const traded = randInt(12, 24, rng);
+  const total = boxes * perBox;
+  const ans = total - traded;
+  return {
+    id: nextId('arn-paev'),
+    grade,
+    zoneId: 'arenales',
+    engine: 'paev',
+    difficulty,
+    paevCategory: 'multiplicativo',
+    capacity: 'estrategias',
+    umcFocus: 'paev',
+    mineduCode: 'C3-5G-PAEV-ARENALES',
+    prompt: {
+      es: `Reto multietapa en el Centro Comercial Arenales (#${indexInMission + 1}).`,
+      en: `Multi-step quest at Centro Comercial Arenales (#${indexInMission + 1}).`,
+    },
+    story: {
+      es: `Una tienda de Arenales recibió ${boxes} cajas con ${perBox} tomos de manga en cada una. Durante la tarde vendieron ${traded} tomos.`,
+      en: `A shop at Arenales received ${boxes} boxes with ${perBox} manga volumes each. In the afternoon they sold ${traded} volumes.`,
+    },
+    question: {
+      es: '¿Cuántos tomos de manga quedaron en la tienda?',
+      en: 'How many manga volumes were left in the shop?',
+    },
+    correctAnswer: ans,
+    unit: { es: 'tomos', en: 'volumes' },
+    operationLabel: `(${boxes} × ${perBox}) − ${traded} = ${ans}`,
+    options: makeUniqueOptions(ans, [total, total + traded, Math.max(2, ans - perBox)], rng),
+    barModel: {
+      type: 'part_whole',
+      topLabel: { es: `Total (${boxes} × ${perBox})`, en: `Total (${boxes} × ${perBox})` },
+      topValue: String(total),
+      parts: [
+        { label: { es: 'Vendidos', en: 'Sold' }, value: String(traded), color: 'rose' },
+        { label: { es: 'Quedan', en: 'Left' }, value: '?', isUnknown: true, color: 'emerald' },
+      ],
+    },
+    hint1: {
+      es: `Paso 1: calcula el total inicial con ${boxes} × ${perBox} = ${total}.`,
+      en: `Step 1: find the starting total with ${boxes} × ${perBox} = ${total}.`,
+    },
+    hint2: {
+      es: `Paso 2: resta los ${traded} tomos vendidos al total (${total}).`,
+      en: `Step 2: subtract the ${traded} sold volumes from the total (${total}).`,
+    },
+    explanation: {
+      es: `¡Gran estrategia! ${boxes} × ${perBox} = ${total}, y ${total} − ${traded} = ${ans} tomos.`,
+      en: `Great strategy! ${boxes} × ${perBox} = ${total}, and ${total} − ${traded} = ${ans} volumes.`,
+    },
+  };
+}
+
+export function generateArenalesChallenge(
+  grade: Grade,
+  difficulty: 1 | 2 | 3,
+  indexInMission: number,
+  rng: Rng = Math.random
+): MathChallenge {
+  if (indexInMission % 2 === 0) {
+    return generateBodegaChallenge(grade, difficulty, indexInMission, rng, ARENALES_THEME);
+  }
+  return generateArenalesPaevChallenge(grade, difficulty, indexInMission, rng);
+}
+
+export function generateJockeyChallenge(
+  grade: Grade,
+  difficulty: 1 | 2 | 3,
+  indexInMission: number,
+  rng: Rng = Math.random
+): MathChallenge {
+  if (indexInMission % 2 === 0) {
+    return generateBodegaChallenge(grade, difficulty, indexInMission, rng, JOCKEY_THEME);
+  }
+  const base = generateFractionMentalChallenge(grade, difficulty, indexInMission, rng);
+  return {
+    ...base,
+    id: nextId('jky'),
+    zoneId: 'jockey',
+    prompt: {
+      es: `En el Jockey Plaza: ${base.prompt.es}`,
+      en: `At Jockey Plaza: ${base.prompt.en}`,
+    },
+  };
+}
+
 /**
  * Genera una misión completa de 5 retos variados para una zona y grado dado.
  */
@@ -1781,6 +2095,10 @@ export function generateMission(
       list.push(generatePaevChallenge(grade, difficulty, i, rng));
     } else if (zoneId === 'bodega') {
       list.push(generateBodegaChallenge(grade, difficulty, i, rng));
+    } else if (zoneId === 'arenales') {
+      list.push(generateArenalesChallenge(grade, difficulty, i, rng));
+    } else if (zoneId === 'jockey') {
+      list.push(generateJockeyChallenge(grade, difficulty, i, rng));
     } else {
       list.push(generateFractionMentalChallenge(grade, difficulty, i, rng));
     }

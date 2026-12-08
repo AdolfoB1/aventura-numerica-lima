@@ -25,7 +25,13 @@ export type UmcFocusArea =
   | 'paev' // Problemas aritméticos de enunciado verbal (evitar traducción literal)
   | 'fracciones_decimales'; // Sesgo de naturales en fracciones y valor decimal
 
-export type ZoneId = 'bodega' | 'parque' | 'cocina' | 'metropolitano';
+export type ZoneId =
+  | 'bodega'
+  | 'parque'
+  | 'cocina'
+  | 'metropolitano'
+  | 'arenales'
+  | 'jockey';
 
 export type EngineType = 'base10' | 'paev' | 'bodega' | 'fractions_mental';
 
@@ -37,6 +43,8 @@ export type PaevCategory =
   | 'multiplicativo';
 
 export type CompanionId = 'nikki' | 'penguin' | 'fox' | 'llama' | 'bear';
+
+export type CompanionPointsMap = Record<CompanionId, number>;
 
 export type AccessoryId =
   | 'none'
@@ -155,6 +163,7 @@ export interface AttemptRecord {
   attempts: number;
   hintsUsed: number;
   durationMs: number;
+  companion?: CompanionId;
 }
 
 export interface MissionCompletion {
@@ -171,6 +180,7 @@ export interface StudentProfile {
   nickname: string;
   grade: Grade;
   companion: CompanionId;
+  companionPoints: CompanionPointsMap;
   accessory: AccessoryId;
   unlockedAccessories: AccessoryId[];
   language: Language;

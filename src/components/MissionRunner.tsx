@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, CheckCircle2, Coins, Lightbulb, RotateCcw, Star, Volume2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Coins, Lightbulb, RefreshCw, RotateCcw, Sparkles, Star, Volume2 } from 'lucide-react';
 import type {
   AttemptRecord,
+  CompanionId,
   Language,
   MathChallenge,
   StudentProfile,
   ZoneId,
 } from '../types/curriculum';
 import { pickText, UI_TEXT } from '../i18n/translations';
-import { BADGES, ZONES } from '../curriculum/taxonomy';
+import { BADGES, COMPANIONS, ZONES } from '../curriculum/taxonomy';
 import { generateMission } from '../curriculum/generators';
+import { calculateAttemptPoints, getCompanionPoints } from '../storage/store';
 import { playTone, speakText, stopSpeech } from '../utils/speech';
 import { AvatarBadge } from './AvatarBadge';
 import { Base10Game } from './games/Base10Game';
@@ -23,6 +25,8 @@ interface MissionRunnerProps {
   profile: StudentProfile;
   language: Language;
   soundEnabled: boolean;
+  onAwardCompanionPoints: (points: number, companionId: CompanionId) => void;
+  onOpenCompanions: () => void;
   onCompleteMission: (
     zoneId: ZoneId,
     attempts: AttemptRecord[],
@@ -45,11 +49,18 @@ export function MissionRunner({
   profile,
   language,
   soundEnabled,
+  onAwardCompanionPoints,
+  onOpenCompanions,
   onCompleteMission,
   onRateSatisfaction,
   onExit,
 }: MissionRunnerProps) {
   const zone = useMemo(() => ZONES.find((z) => z.id === zoneId)!, [zoneId]);
+  const activeCompanion = useMemo(
+    () => COMPANIONS.find((c) => c.id === profile.companion) || COMPANIONS[0],
+    [profile.companion]
+  );
+  const activeCompanionPoints = getCompanionPoints(profile);
   const [missionKey, setMissionKey] = useState(1);
 
   const challenges: MathChallenge[] = useMemo(
@@ -62,6 +73,8 @@ export function MissionRunner({
   const [attemptsForCurrent, setAttemptsForCurrent] = useState(0);
   const [hintLevel, setHintLevel] = useState<0 | 1 | 2>(0);
   const [solved, setSolved] = useState(false);
+  const [lastEarnedPoints, setLastEarnedPoints] = useState<number>(0);
+  const [earnedByCompanion, setEarnedByCompanion] = useState<Partial<Record<CompanionId, number>>>({});
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const [records, setRecords] = useState<AttemptRecord[]>([]);
   const [summary, setSummary] = useState<{
@@ -121,7 +134,15 @@ export function MissionRunner({
         attempts: nextAttemptCount,
         hintsUsed: hintLevel,
         durationMs: Math.max(500, Date.now() - startTimeRef.current),
+        companion: profile.companion,
       };
+      const earnedPts = calculateAttemptPoints(record);
+      setLastEarnedPoints(earnedPts);
+      setEarnedByCompanion((prev) => ({
+        ...prev,
+        [profile.companion]: (prev[profile.companion] || 0) + earnedPts,
+      }));
+      onAwardCompanionPoints(earnedPts, profile.companion);
       setRecords((prev) => [...prev, record]);
     } else {
       playTone('gentle', soundEnabled);
@@ -143,6 +164,7 @@ export function MissionRunner({
       setAttemptsForCurrent(0);
       setHintLevel(0);
       setSolved(false);
+      setLastEarnedPoints(0);
       setFeedbackMsg(null);
     } else {
       playTone('fanfare', soundEnabled);
@@ -157,6 +179,8 @@ export function MissionRunner({
     setAttemptsForCurrent(0);
     setHintLevel(0);
     setSolved(false);
+    setLastEarnedPoints(0);
+    setEarnedByCompanion({});
     setFeedbackMsg(null);
     setRecords([]);
     setSummary(null);
@@ -173,8 +197,13 @@ export function MissionRunner({
           animate={{ scale: 1, opacity: 1 }}
           className="bg-white rounded-3xl p-6 sm:p-8 border-4 border-amber-300 shadow-2xl text-center space-y-6"
         >
-          <div className="flex justify-center">
-            <AvatarBadge companion={profile.companion} accessory={profile.accessory} size="lg" />
+          <div className="flex justify-center pt-2">
+            <AvatarBadge
+              companion={profile.companion}
+              accessory={profile.accessory}
+              size="lg"
+              mood="celebrate"
+            />
           </div>
 
           <div>
@@ -206,13 +235,34 @@ export function MissionRunner({
             ))}
           </div>
 
-          {/* Intis Earned */}
-          <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-amber-100 border-2 border-amber-300 text-amber-950 font-display text-xl font-bold">
-            <Coins className="w-6 h-6 text-amber-600" />
-            <span>
-              {pickText(UI_TEXT.youEarned, language)} +{summary.earnedIntis}{' '}
-              {pickText(UI_TEXT.intisLabel, language)}!
-            </span>
+          {/* Intis & Companion Points Earned */}
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-amber-100 border-2 border-amber-300 text-amber-950 font-display text-lg sm:text-xl font-bold">
+              <Coins className="w-6 h-6 text-amber-600" />
+              <span>
+                {pickText(UI_TEXT.youEarned, language)} +{summary.earnedIntis}{' '}
+                {pickText(UI_TEXT.intisLabel, language)}!
+              </span>
+            </div>
+
+            {(Object.entries(earnedByCompanion) as Array<[CompanionId, number]>).map(
+              ([compId, pts]) => {
+                if (!pts) return null;
+                const meta = COMPANIONS.find((c) => c.id === compId) || activeCompanion;
+                return (
+                  <div
+                    key={compId}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-emerald-100 border-2 border-emerald-300 text-emerald-950 font-display text-lg sm:text-xl font-bold"
+                  >
+                    <Sparkles className="w-5 h-5 text-emerald-600" />
+                    <span>
+                      +{pts} pts · {pickText(meta.name, language)} (
+                      {getCompanionPoints(profile, compId)} pts)
+                    </span>
+                  </div>
+                );
+              }
+            )}
           </div>
 
           {/* Newly Unlocked Badges */}
@@ -303,15 +353,35 @@ export function MissionRunner({
     <div className="max-w-3xl mx-auto px-4 py-5 pb-14">
       {/* Mission Progress Header */}
       <div className="mb-4 space-y-2">
-        <div className="flex items-center justify-between text-sm font-extrabold text-slate-700">
+        <div className="flex items-center justify-between flex-wrap gap-2 text-sm font-extrabold text-slate-700">
           <span className="inline-flex items-center gap-1.5">
             <span>{zone.emoji}</span>
             <span>{pickText(zone.title, language)}</span>
           </span>
-          <span>
-            {pickText(UI_TEXT.missionProgress, language)} {currentIdx + 1}{' '}
-            {pickText(UI_TEXT.ofLabel, language)} {challenges.length}
-          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                playTone('click', soundEnabled);
+                onOpenCompanions();
+              }}
+              className="btn-tactile inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white hover:bg-sky-50 border border-sky-200 text-sky-900 font-extrabold text-xs shadow-2xs cursor-pointer"
+              title={pickText(UI_TEXT.companionModalTitle, language)}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+              <span>
+                {pickText(activeCompanion.name, language)} · {activeCompanionPoints} pts
+              </span>
+              <span className="inline-flex items-center gap-0.5 text-sky-600 pl-1 border-l border-sky-200">
+                <RefreshCw className="w-3 h-3" />
+                <span className="hidden sm:inline">{pickText(UI_TEXT.changeCompanion, language)}</span>
+              </span>
+            </button>
+            <span>
+              {pickText(UI_TEXT.missionProgress, language)} {currentIdx + 1}{' '}
+              {pickText(UI_TEXT.ofLabel, language)} {challenges.length}
+            </span>
+          </div>
         </div>
 
         <div className="w-full h-3.5 bg-amber-100 rounded-full overflow-hidden border border-amber-200">
@@ -332,12 +402,25 @@ export function MissionRunner({
         {/* Prompt + Read Aloud + Hint Controls */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <AvatarBadge
-              companion={profile.companion}
-              accessory={profile.accessory}
-              size="sm"
-              className="mt-0.5"
-            />
+            <div className="relative shrink-0">
+              <AvatarBadge
+                companion={profile.companion}
+                accessory={profile.accessory}
+                size="sm"
+                mood={solved ? 'celebrate' : 'idle'}
+                className="mt-0.5"
+              />
+              {solved && lastEarnedPoints > 0 && (
+                <motion.span
+                  key={`pts-${current.id}-${lastEarnedPoints}`}
+                  initial={{ opacity: 0, y: 6, scale: 0.75 }}
+                  animate={{ opacity: 1, y: -6, scale: 1 }}
+                  className="pointer-events-none absolute -top-3 -right-5 px-1.5 py-0.5 rounded-full bg-amber-400 text-amber-950 border border-white shadow-sm font-extrabold text-[10px] whitespace-nowrap"
+                >
+                  +{lastEarnedPoints} pts
+                </motion.span>
+              )}
+            </div>
             <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 leading-snug">
               {pickText(current.prompt, language)}
             </h2>
