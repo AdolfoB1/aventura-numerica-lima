@@ -255,12 +255,23 @@ export function App() {
         />
       )}
 
-      <footer className="py-4 text-center text-xs font-semibold text-slate-400">
-        🇵🇪 {pickText(UI_TEXT.appName, settings.language)} ·{' '}
-        {settings.language === 'es'
-          ? 'MINEDU Primaria (2.°–5.°)'
-          : 'MINEDU Elementary (Grades 2–5)'}{' '}
-        · ES / EN · Local-First PWA
+      <footer className="py-4 px-4 text-center text-xs font-semibold text-slate-400 space-y-1">
+        <div>
+          🇵🇪 {pickText(UI_TEXT.appName, settings.language)} ·{' '}
+          {settings.language === 'es'
+            ? 'MINEDU Primaria (2.°–5.°)'
+            : 'MINEDU Elementary (Grades 2–5)'}{' '}
+          · Local-First PWA
+        </div>
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100/80 border border-amber-200 text-amber-800 font-bold text-[11px]">
+          <span>MVP</span>
+          <span>·</span>
+          <span>
+            {settings.language === 'es'
+              ? 'Versión piloto en validación educativa (Lima, Perú)'
+              : 'Pilot MVP version for educational testing (Lima, Peru)'}
+          </span>
+        </div>
       </footer>
     </div>
   );

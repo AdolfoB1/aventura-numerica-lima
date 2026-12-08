@@ -1,4 +1,4 @@
-# Aventura Numérica Lima · Lima Math Adventure 🇵🇪
+# Aventura Numérica Lima · My Math Adventure 🇵🇪
 
 Aplicación web progresiva (PWA) gamificada para el aprendizaje de aritmética en niños de **7 a 10 años (2.° a 5.° de Primaria)**, alineada a la currícula del **MINEDU (Perú)** — competencia *"Resuelve problemas de cantidad"* — con soporte completo **bilingüe Español (Perú) / Inglés**.
 

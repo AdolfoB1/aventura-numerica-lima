@@ -67,7 +67,7 @@ export const UMC_LABELS: Record<UmcFocusArea, BilingualText> = {
 export const UI_TEXT = {
   appName: {
     es: 'Aventura Numérica Lima',
-    en: 'Lima Math Adventure',
+    en: 'My Math Adventure',
   },
   tagline: {
     es: 'Aprende aritmética jugando · Currícula MINEDU (7–10 años)',

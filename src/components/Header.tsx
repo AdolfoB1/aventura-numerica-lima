@@ -87,19 +87,35 @@ export function Header({
             </>
           )}
 
-          {/* Quick Bilingual Toggle ES | EN */}
+          {/* Quick Bilingual Flag Toggle (Peru / USA) */}
           <button
             type="button"
             onClick={onToggleLanguage}
-            aria-label="Toggle language Spanish / English"
-            className="btn-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-200 text-indigo-900 font-extrabold text-xs sm:text-sm cursor-pointer"
+            aria-label={
+              language === 'es'
+                ? 'Cambiar idioma a inglés (Estados Unidos)'
+                : 'Switch language to Spanish (Peru)'
+            }
+            title={language === 'es' ? 'Español (Perú) / English (US)' : 'English (US) / Español (Perú)'}
+            className="btn-tactile inline-flex items-center gap-1 p-1 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-200 cursor-pointer"
           >
-            <span className={language === 'es' ? 'text-indigo-700 underline decoration-2' : 'opacity-50'}>
-              ES
+            <span
+              className={`inline-flex items-center justify-center w-7 h-6 rounded-xl transition ${
+                language === 'es'
+                  ? 'bg-white shadow-xs ring-2 ring-indigo-500 scale-105'
+                  : 'opacity-45 hover:opacity-80'
+              }`}
+            >
+              <PeruFlag />
             </span>
-            <span className="opacity-30">|</span>
-            <span className={language === 'en' ? 'text-indigo-700 underline decoration-2' : 'opacity-50'}>
-              EN
+            <span
+              className={`inline-flex items-center justify-center w-7 h-6 rounded-xl transition ${
+                language === 'en'
+                  ? 'bg-white shadow-xs ring-2 ring-indigo-500 scale-105'
+                  : 'opacity-45 hover:opacity-80'
+              }`}
+            >
+              <UsFlag />
             </span>
           </button>
 
@@ -126,5 +142,57 @@ export function Header({
         </div>
       </div>
     </header>
+  );
+}
+
+function PeruFlag() {
+  return (
+    <svg
+      viewBox="0 0 24 16"
+      className="w-5 h-3.5 rounded-[2px] shadow-2xs"
+      role="img"
+      aria-label="Perú"
+    >
+      <rect x="0" y="0" width="8" height="16" fill="#D91023" />
+      <rect x="8" y="0" width="8" height="16" fill="#FFFFFF" />
+      <rect x="16" y="0" width="8" height="16" fill="#D91023" />
+    </svg>
+  );
+}
+
+function UsFlag() {
+  return (
+    <svg
+      viewBox="0 0 24 16"
+      className="w-5 h-3.5 rounded-[2px] shadow-2xs"
+      role="img"
+      aria-label="United States"
+    >
+      <rect width="24" height="16" fill="#FFFFFF" />
+      <rect y="0" width="24" height="1.23" fill="#B22234" />
+      <rect y="2.46" width="24" height="1.23" fill="#B22234" />
+      <rect y="4.92" width="24" height="1.23" fill="#B22234" />
+      <rect y="7.38" width="24" height="1.23" fill="#B22234" />
+      <rect y="9.84" width="24" height="1.23" fill="#B22234" />
+      <rect y="12.3" width="24" height="1.23" fill="#B22234" />
+      <rect y="14.77" width="24" height="1.23" fill="#B22234" />
+      <rect width="10.5" height="8.61" fill="#3C3B6E" />
+      <g fill="#FFFFFF">
+        <circle cx="2" cy="1.8" r="0.55" />
+        <circle cx="4.2" cy="1.8" r="0.55" />
+        <circle cx="6.4" cy="1.8" r="0.55" />
+        <circle cx="8.6" cy="1.8" r="0.55" />
+        <circle cx="3.1" cy="3.6" r="0.55" />
+        <circle cx="5.3" cy="3.6" r="0.55" />
+        <circle cx="7.5" cy="3.6" r="0.55" />
+        <circle cx="2" cy="5.4" r="0.55" />
+        <circle cx="4.2" cy="5.4" r="0.55" />
+        <circle cx="6.4" cy="5.4" r="0.55" />
+        <circle cx="8.6" cy="5.4" r="0.55" />
+        <circle cx="3.1" cy="7.1" r="0.55" />
+        <circle cx="5.3" cy="7.1" r="0.55" />
+        <circle cx="7.5" cy="7.1" r="0.55" />
+      </g>
+    </svg>
   );
 }

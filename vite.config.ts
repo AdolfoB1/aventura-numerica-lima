@@ -17,7 +17,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'Aventura Numérica Lima · Lima Math Adventure',
+        name: 'Aventura Numérica Lima · My Math Adventure',
         short_name: 'Aventura Lima',
         description:
           'Aplicación web gamificada de aritmética alineada al MINEDU (2.° a 5.° de Primaria) en español e inglés.',
