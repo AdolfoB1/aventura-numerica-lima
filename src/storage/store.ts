@@ -322,29 +322,33 @@ export function applyMissionResult(
   newAttempts: AttemptRecord[],
   language: Language
 ): { updated: StudentProfile; stars: 1 | 2 | 3; earnedIntis: number; newBadges: string[] } {
+  const total = Math.max(1, newAttempts.length);
   const firstTryCount = newAttempts.filter((a) => a.correctOnFirstTry).length;
   const totalHints = newAttempts.reduce((acc, a) => acc + a.hintsUsed, 0);
+  const firstTryRatio = firstTryCount / total;
+  const maxHintsFor3Stars = Math.max(1, Math.floor(total * 0.25));
 
   let stars: 1 | 2 | 3 = 1;
-  if (firstTryCount >= 4 && totalHints <= 1) {
+  if (firstTryRatio >= 0.8 && totalHints <= maxHintsFor3Stars) {
     stars = 3;
-  } else if (firstTryCount >= 3) {
+  } else if (firstTryRatio >= 0.6) {
     stars = 2;
   }
 
-  const earnedIntis = 15 + firstTryCount * 5 + stars * 5;
+  const intisPerFirstTry = total >= 10 ? 3 : 5;
+  const earnedIntis = 15 + firstTryCount * intisPerFirstTry + stars * 5;
   const today = todayKey();
   let nextStreak = profile.streak;
   if (profile.lastPlayedDate !== today) {
     nextStreak = profile.streak + 1;
   }
 
-  // Dificultad adaptativa simple por zona
+  // Dificultad adaptativa proporcional por zona
   const currentDiff = profile.adaptiveLevel[zoneId] || 1;
   let nextDiff: 1 | 2 | 3 = currentDiff;
-  if (firstTryCount >= 4 && currentDiff < 3) {
+  if (firstTryRatio >= 0.8 && currentDiff < 3) {
     nextDiff = (currentDiff + 1) as 1 | 2 | 3;
-  } else if (firstTryCount <= 1 && currentDiff > 1) {
+  } else if (firstTryRatio <= 0.25 && currentDiff > 1) {
     nextDiff = (currentDiff - 1) as 1 | 2 | 3;
   }
 

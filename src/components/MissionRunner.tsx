@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, Coins, Lightbulb, RefreshCw, RotateCcw, Spark
 import type {
   AttemptRecord,
   CompanionId,
+  InteractionKind,
   Language,
   MathChallenge,
   StudentProfile,
@@ -11,7 +12,7 @@ import type {
 } from '../types/curriculum';
 import { pickText, UI_TEXT } from '../i18n/translations';
 import { BADGES, COMPANIONS, ZONES } from '../curriculum/taxonomy';
-import { generateMission } from '../curriculum/generators';
+import { DEFAULT_MISSION_LENGTH, generateMission } from '../curriculum/generators';
 import { calculateAttemptPoints, getCompanionPoints } from '../storage/store';
 import { playTone, speakText, stopSpeech } from '../utils/speech';
 import { AvatarBadge } from './AvatarBadge';
@@ -19,6 +20,17 @@ import { Base10Game } from './games/Base10Game';
 import { PaevGame } from './games/PaevGame';
 import { BodegaGame } from './games/BodegaGame';
 import { FractionMentalGame } from './games/FractionMentalGame';
+import { MatificLabGame } from './games/MatificLabGame';
+
+const INTERACTION_BADGE: Record<InteractionKind, { emoji: string; text: keyof typeof UI_TEXT; style: string }> = {
+  drag_drop: { emoji: '✋', text: 'interactionDragDrop', style: 'bg-amber-100 text-amber-900 border-amber-300' },
+  balance: { emoji: '⚖️', text: 'interactionBalance', style: 'bg-indigo-100 text-indigo-900 border-indigo-300' },
+  number_line: { emoji: '📏', text: 'interactionNumberLine', style: 'bg-sky-100 text-sky-900 border-sky-300' },
+  sort_buckets: { emoji: '🧺', text: 'interactionSortBuckets', style: 'bg-purple-100 text-purple-900 border-purple-300' },
+  grid_build: { emoji: '🧩', text: 'interactionGridBuild', style: 'bg-orange-100 text-orange-900 border-orange-300' },
+  keypad: { emoji: '🔢', text: 'interactionKeypad', style: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
+  choice: { emoji: '🎯', text: 'interactionChoice', style: 'bg-slate-100 text-slate-800 border-slate-300' },
+};
 
 interface MissionRunnerProps {
   zoneId: ZoneId;
@@ -64,7 +76,13 @@ export function MissionRunner({
   const [missionKey, setMissionKey] = useState(1);
 
   const challenges: MathChallenge[] = useMemo(
-    () => generateMission(zoneId, profile.grade, profile.adaptiveLevel[zoneId] || 1, 5),
+    () =>
+      generateMission(
+        zoneId,
+        profile.grade,
+        profile.adaptiveLevel[zoneId] || 1,
+        DEFAULT_MISSION_LENGTH
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [zoneId, profile.grade, missionKey]
   );
@@ -421,9 +439,21 @@ export function MissionRunner({
                 </motion.span>
               )}
             </div>
-            <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 leading-snug">
-              {pickText(current.prompt, language)}
-            </h2>
+            <div className="space-y-1.5">
+              {current.interaction && (
+                <span
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold ${
+                    INTERACTION_BADGE[current.interaction].style
+                  }`}
+                >
+                  <span>{INTERACTION_BADGE[current.interaction].emoji}</span>
+                  <span>{pickText(UI_TEXT[INTERACTION_BADGE[current.interaction].text], language)}</span>
+                </span>
+              )}
+              <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+                {pickText(current.prompt, language)}
+              </h2>
+            </div>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
@@ -500,6 +530,16 @@ export function MissionRunner({
 
         {current.engine === 'fractions_mental' && (
           <FractionMentalGame
+            challenge={current}
+            language={language}
+            soundEnabled={soundEnabled}
+            disabled={solved}
+            onSubmit={handleAnswerSubmit}
+          />
+        )}
+
+        {current.engine === 'matific_lab' && (
+          <MatificLabGame
             challenge={current}
             language={language}
             soundEnabled={soundEnabled}

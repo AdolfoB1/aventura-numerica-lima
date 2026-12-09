@@ -190,4 +190,41 @@ describe('Local-First Multi-Profile Store & Pilot Analytics', () => {
       error: 'invalid_format',
     });
   });
+
+  it('scales stars and adaptive difficulty proportionally for 10-challenge missions', () => {
+    const stu = createStudentProfile({
+      nickname: 'Renata',
+      grade: 4,
+      companion: 'nikki',
+      language: 'es',
+    });
+
+    // 8/10 first-try with 2 hints => 3 stars & level up
+    const tenGreat = Array.from({ length: 10 }, (_, idx) =>
+      mockAttempt({
+        engine: idx % 2 === 0 ? 'matific_lab' : 'base10',
+        correctOnFirstTry: idx < 8,
+        hintsUsed: idx >= 8 ? 1 : 0,
+      })
+    );
+    const res3 = applyMissionResult(stu, 'metropolitano', tenGreat, 'es');
+    expect(res3.stars).toBe(3);
+    expect(res3.updated.adaptiveLevel.metropolitano).toBe(2);
+
+    // 6/10 first-try => 2 stars, stays at level 2
+    const tenMid = Array.from({ length: 10 }, (_, idx) =>
+      mockAttempt({ correctOnFirstTry: idx < 6, hintsUsed: idx >= 6 ? 1 : 0 })
+    );
+    const res2 = applyMissionResult(res3.updated, 'metropolitano', tenMid, 'es');
+    expect(res2.stars).toBe(2);
+    expect(res2.updated.adaptiveLevel.metropolitano).toBe(2);
+
+    // 2/10 first-try => 1 star, steps back down to level 1
+    const tenLow = Array.from({ length: 10 }, (_, idx) =>
+      mockAttempt({ correctOnFirstTry: idx < 2, hintsUsed: 1 })
+    );
+    const res1 = applyMissionResult(res2.updated, 'metropolitano', tenLow, 'es');
+    expect(res1.stars).toBe(1);
+    expect(res1.updated.adaptiveLevel.metropolitano).toBe(1);
+  });
 });

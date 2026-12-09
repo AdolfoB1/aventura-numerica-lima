@@ -341,33 +341,132 @@ export const UI_TEXT = {
   base10YourNumber: { es: 'Número armado:', en: 'Number built:' },
   base10RegroupBtn: { es: 'Canjear 10 U → 1 D', en: 'Regroup 10 Ones → 1 Ten' },
   base10RegroupTensBtn: { es: 'Canjear 10 D → 1 C', en: 'Regroup 10 Tens → 1 Hundred' },
+  base10UngroupTenBtn: { es: 'Desagrupar 1 D → 10 U', en: 'Break 1 Ten → 10 Ones' },
+  base10DragBlocksHint: {
+    es: 'Arrastra bloques a las columnas (o usa + / −):',
+    en: 'Drag blocks into columns (or use + / −):',
+  },
+  base10DragCardsHint: {
+    es: 'Arrastra cada tarjeta de valor a su columna posicional:',
+    en: 'Drag each value card into its place-value column:',
+  },
   base10Clear: { es: 'Limpiar', en: 'Clear' },
   // Bodega specific
   bodegaTrayTitle: { es: 'Tu bandeja de Soles (S/)', en: 'Your Soles (S/) tray' },
-  bodegaTapToAdd: { es: 'Toca monedas y billetes para agregar:', en: 'Tap coins & bills to add:' },
+  bodegaTapToAdd: {
+    es: 'Arrastra (o toca) monedas y billetes a la bandeja:',
+    en: 'Drag (or tap) coins & bills onto the tray:',
+  },
+  bodegaDropHere: {
+    es: 'Suelta aquí tus billetes y monedas',
+    en: 'Drop your bills and coins here',
+  },
   bodegaPrice: { es: 'Precio:', en: 'Price:' },
   bodegaPaidWith: { es: 'Cliente paga con:', en: 'Customer pays with:' },
   bodegaClearTray: { es: 'Vaciar bandeja', en: 'Clear tray' },
+  bodegaSortHint: {
+    es: 'Arrastra los productos de MENOR a MAYOR precio:',
+    en: 'Drag the products from LOWEST to HIGHEST price:',
+  },
+  bodegaLowest: { es: 'Menor', en: 'Lowest' },
+  bodegaHighest: { es: 'Mayor', en: 'Highest' },
+  bodegaCartTitle: { es: 'Tu carrito de compras', en: 'Your shopping cart' },
+  bodegaCartHint: {
+    es: 'Arrastra productos al carrito para igualar el presupuesto exacto:',
+    en: 'Drag products into the cart to match the exact budget:',
+  },
+  bodegaBudgetTarget: { es: 'Meta exacta:', en: 'Exact goal:' },
   // PAEV specific
   paevBarModelTitle: { es: 'Esquema de barras (ayuda visual)', en: 'Bar model (visual guide)' },
   paevShowModel: { es: 'Ver esquema de barras', en: 'Show bar model' },
   paevHideModel: { es: 'Ocultar esquema', en: 'Hide bar model' },
-  // Fractions specific
+  paevDragBarHint: {
+    es: 'Paso 1: Arrastra cada ficha a su barra. Paso 2: Escribe el resultado.',
+    en: 'Step 1: Drag each chip into its bar. Step 2: Type the answer.',
+  },
+  paevDragEquationHint: {
+    es: 'Arrastra los números y el signo a la operación, luego escribe el resultado:',
+    en: 'Drag the numbers and sign into the equation, then enter the result:',
+  },
+  paevStep2Answer: {
+    es: 'Escribe tu respuesta:',
+    en: 'Enter your answer:',
+  },
+  // Fractions & Mental specific
   fractionTapSlices: {
-    es: 'Toca las porciones para pintar la fracción:',
-    en: 'Tap slices to shade the fraction:',
+    es: 'Arrastra porciones al plato (o tócalas) para formar la fracción:',
+    en: 'Drag slices onto the plate (or tap them) to build the fraction:',
+  },
+  fractionDragSliceSource: {
+    es: 'Porción lista para arrastrar',
+    en: 'Slice ready to drag',
   },
   fractionShaded: {
-    es: 'Pintado:',
-    en: 'Shaded:',
+    es: 'En tu plato:',
+    en: 'On your plate:',
   },
   fractionWhichBigger: {
-    es: '¿Cuál fracción representa una cantidad mayor (o son equivalentes)?',
-    en: 'Which fraction is greater (or are they equivalent)?',
+    es: 'Arrastra el signo correcto (>, = o <) al centro de la balanza:',
+    en: 'Drag the right symbol (>, =, or <) to the center of the scale:',
   },
   fractionLeftBigger: { es: 'La izquierda es mayor (>)', en: 'Left is greater (>)' },
   fractionEqual: { es: 'Son equivalentes (=)', en: 'They are equal (=)' },
   fractionRightBigger: { es: 'La derecha es mayor (<)', en: 'Right is greater (<)' },
+  arrayBuilderHint: {
+    es: 'Arrastra o toca en la bandeja para armar las filas y columnas:',
+    en: 'Drag or tap on the tray to build the rows and columns:',
+  },
+  arraySelectedCount: {
+    es: 'Armado:',
+    en: 'Built:',
+  },
+  equalSharingHint: {
+    es: 'Arrastra cada porción hacia las canastas para repartir en partes iguales:',
+    en: 'Drag each piece into the baskets to share equally:',
+  },
+  equalSharingLeft: {
+    es: 'Por repartir:',
+    en: 'Left to share:',
+  },
+  // Matific Lab specific
+  numberLineHint: {
+    es: 'Arrastra el marcador sobre la recta numérica (o usa los saltos):',
+    en: 'Drag the marker along the number line (or use the jumps):',
+  },
+  numberLinePosition: {
+    es: 'Posición actual:',
+    en: 'Current position:',
+  },
+  balanceHint: {
+    es: 'Arrastra fichas al platillo derecho hasta equilibrar la balanza:',
+    en: 'Drag weights onto the right pan to balance the scale:',
+  },
+  balanceBalanced: {
+    es: '¡Equilibrada!',
+    en: 'Balanced!',
+  },
+  balanceTooLight: {
+    es: 'Falta peso',
+    en: 'Too light',
+  },
+  balanceTooHeavy: {
+    es: 'Se pasó',
+    en: 'Too heavy',
+  },
+  bucketSortHint: {
+    es: 'Arrastra cada ficha hacia la canasta correcta:',
+    en: 'Drag each chip into the right bucket:',
+  },
+  keypadBackspace: { es: 'Borrar', en: 'Delete' },
+  keypadClear: { es: 'C', en: 'C' },
+  // Interaction badges
+  interactionDragDrop: { es: 'Arrastra y suelta', en: 'Drag & Drop' },
+  interactionBalance: { es: 'Balanza interactiva', en: 'Interactive Scale' },
+  interactionNumberLine: { es: 'Recta numérica', en: 'Number Line' },
+  interactionSortBuckets: { es: 'Clasifica en canastas', en: 'Sort into Buckets' },
+  interactionGridBuild: { es: 'Construye en cuadrícula', en: 'Grid Builder' },
+  interactionKeypad: { es: 'Teclado numérico', en: 'Number Pad' },
+  interactionChoice: { es: 'Reto visual', en: 'Visual Quest' },
   // Adult panel
   parentLockTitle: {
     es: 'Acceso para Padres, Docentes o Investigadores',

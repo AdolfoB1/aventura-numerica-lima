@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_MISSION_LENGTH,
   generateBase10Challenge,
   generateBodegaChallenge,
   generateFractionMentalChallenge,
+  generateMatificLabChallenge,
   generateMission,
   generatePaevChallenge,
   numberToWords,
@@ -20,7 +22,7 @@ function seededRng(seed: number): () => number {
   };
 }
 
-describe('MINEDU Bilingual Curriculum Generators', () => {
+describe('MINEDU Bilingual Curriculum Generators (10+ Randomized Matific Challenges)', () => {
   const grades: Grade[] = [2, 3, 4, 5];
   const zones: ZoneId[] = ['bodega', 'metropolitano', 'parque', 'cocina', 'arenales', 'jockey'];
 
@@ -31,10 +33,10 @@ describe('MINEDU Bilingual Curriculum Generators', () => {
     expect(numberToWords(47)).toEqual({ es: 'cuarenta y siete', en: 'forty-seven' });
   });
 
-  it('generates mathematically valid Base10 challenges across all grades', () => {
+  it('generates mathematically valid Base10 challenges including decompose_cards across all grades', () => {
     const rng = seededRng(42);
     for (const grade of grades) {
-      for (let i = 0; i < 30; i++) {
+      for (let i = 0; i < 32; i++) {
         const c = generateBase10Challenge(grade, ((i % 3) + 1) as 1 | 2 | 3, i, rng);
         expect(c.targetNumber).toBeGreaterThan(0);
         expect(Number.isInteger(c.targetNumber)).toBe(true);
@@ -45,6 +47,19 @@ describe('MINEDU Bilingual Curriculum Generators', () => {
         } else if (c.mode === 'regroup_sub') {
           expect(c.operandA! - c.operandB!).toBe(c.targetNumber);
           expect(c.operandA!).toBeGreaterThan(c.operandB!);
+        } else if (c.mode === 'decompose_cards') {
+          expect(c.cardPool!.length).toBeGreaterThanOrEqual(4);
+          // Every place value component of targetNumber must exist in cardPool
+          const u = c.targetNumber % 10;
+          const d = Math.floor((c.targetNumber % 100) / 10) * 10;
+          expect(c.cardPool).toContain(u);
+          expect(c.cardPool).toContain(d);
+          if (c.maxPlace === 'C' || c.maxPlace === 'UM') {
+            expect(c.cardPool).toContain(Math.floor((c.targetNumber % 1000) / 100) * 100);
+          }
+          if (c.maxPlace === 'UM') {
+            expect(c.cardPool).toContain(Math.floor(c.targetNumber / 1000) * 1000);
+          }
         }
         if (grade === 2) {
           expect(c.targetNumber).toBeLessThanOrEqual(99);
@@ -53,7 +68,7 @@ describe('MINEDU Bilingual Curriculum Generators', () => {
     }
   });
 
-  it('generates valid PAEV word problems with 4 unique options containing the answer', () => {
+  it('generates valid PAEV word problems with interactive bar_builder, equation_builder & keypad modes', () => {
     const rng = seededRng(101);
     for (const grade of grades) {
       for (let i = 0; i < 24; i++) {
@@ -65,24 +80,59 @@ describe('MINEDU Bilingual Curriculum Generators', () => {
         expect(c.story.es.length).toBeGreaterThan(15);
         expect(c.story.en.length).toBeGreaterThan(15);
         expect(c.barModel.parts.length).toBeGreaterThanOrEqual(2);
+        if (c.interactionMode === 'bar_builder') {
+          expect(c.barSlots!.length).toBe(3);
+          expect(c.barTokens!.length).toBe(3);
+        }
+        if (c.interactionMode === 'equation_builder') {
+          const spec = c.equationSpec!;
+          expect(spec.numberChoices).toContain(spec.left);
+          expect(spec.numberChoices).toContain(spec.right);
+          expect(spec.operatorChoices).toContain(spec.operator);
+          const computed =
+            spec.operator === '+'
+              ? spec.left + spec.right
+              : spec.operator === '−'
+                ? spec.left - spec.right
+                : spec.operator === '×'
+                  ? spec.left * spec.right
+                  : spec.left / spec.right;
+          expect(computed).toBe(c.correctAnswer);
+        }
       }
     }
   });
 
-  it('generates Bodega Soles challenges using exact integer cents representable by Peruvian coins', () => {
+  it('generates Bodega Soles challenges including price_sort and cart_budget in exact integer cents', () => {
     const rng = seededRng(202);
     for (const grade of grades) {
       for (let i = 0; i < 24; i++) {
         const c = generateBodegaChallenge(grade, 2, i, rng);
         expect(c.priceCents).toBeGreaterThan(0);
         expect(c.targetCents).toBeGreaterThan(0);
-        // Must be multiple of 10 cents (smallest Peruvian coin in circulation)
         expect(c.targetCents % 10).toBe(0);
         if (c.mode === 'pay_exact') {
           expect(c.targetCents).toBe(c.priceCents);
-        } else {
+        } else if (c.mode === 'give_change') {
           expect(c.paidCents!).toBeGreaterThan(c.priceCents);
           expect(c.paidCents! - c.priceCents).toBe(c.targetCents);
+        } else if (c.mode === 'price_sort') {
+          expect(c.catalogItems).toHaveLength(4);
+          const sorted = [...c.catalogItems!].sort((a, b) => a.priceCents - b.priceCents);
+          expect(sorted.map((it) => it.id)).toEqual(c.expectedOrderIds);
+        } else if (c.mode === 'cart_budget') {
+          expect(c.catalogItems).toHaveLength(4);
+          // At least one pair in catalogItems sums exactly to targetCents
+          const items = c.catalogItems!;
+          let hasExactPair = false;
+          for (let a = 0; a < items.length; a++) {
+            for (let b = a + 1; b < items.length; b++) {
+              if (items[a].priceCents + items[b].priceCents === c.targetCents) {
+                hasExactPair = true;
+              }
+            }
+          }
+          expect(hasExactPair).toBe(true);
         }
         if (grade <= 3) {
           expect(c.allowCents).toBe(false);
@@ -92,7 +142,7 @@ describe('MINEDU Bilingual Curriculum Generators', () => {
     }
   });
 
-  it('generates valid Fraction and Mental Math challenges across all grades', () => {
+  it('generates valid Fraction, Array Builder, Equal Sharing and Mental Math challenges across all grades', () => {
     const rng = seededRng(303);
     for (const grade of grades) {
       for (let i = 0; i < 24; i++) {
@@ -108,6 +158,13 @@ describe('MINEDU Bilingual Curriculum Generators', () => {
           if (c.compareAnswer === 'left') expect(lVal).toBeGreaterThan(rVal);
           if (c.compareAnswer === 'right') expect(rVal).toBeGreaterThan(lVal);
           if (c.compareAnswer === 'equal') expect(Math.abs(lVal - rVal)).toBeLessThan(1e-9);
+        } else if (c.submode === 'array_builder') {
+          expect(c.arrayRows! * c.arrayCols!).toBe(c.numericAnswer);
+          expect(c.arrayRows!).toBeLessThanOrEqual(c.gridMaxRows!);
+          expect(c.arrayCols!).toBeLessThanOrEqual(c.gridMaxCols!);
+        } else if (c.submode === 'equal_sharing') {
+          expect(c.sharingTotal! % c.sharingGroups!).toBe(0);
+          expect(c.sharingTotal! / c.sharingGroups!).toBe(c.numericAnswer);
         } else {
           expect(c.numericOptions).toContain(c.numericAnswer);
           expect(new Set(c.numericOptions).size).toBe(4);
@@ -116,16 +173,65 @@ describe('MINEDU Bilingual Curriculum Generators', () => {
     }
   });
 
-  it('generates full 5-challenge missions for every zone and grade', () => {
-    const rng = seededRng(777);
+  it('generates valid Matific Lab challenges (number_line, balance_scale, bucket_sort) per MINEDU grade', () => {
+    const rng = seededRng(505);
+    const submodes = ['number_line', 'balance_scale', 'bucket_sort'] as const;
     for (const zone of zones) {
       for (const grade of grades) {
-        const mission = generateMission(zone, grade, 1, 5, rng);
-        expect(mission).toHaveLength(5);
-        for (const item of mission) {
+        for (const sub of submodes) {
+          const c = generateMatificLabChallenge(zone, grade, 1, sub, rng);
+          expect(c.engine).toBe('matific_lab');
+          expect(c.grade).toBe(grade);
+          expect(c.zoneId).toBe(zone);
+          if (sub === 'number_line') {
+            expect(c.lineTarget!).toBeGreaterThanOrEqual(c.lineMin!);
+            expect(c.lineTarget!).toBeLessThanOrEqual(c.lineMax!);
+            if (grade === 4) expect(c.lineFormat).toBe('fraction');
+            if (grade === 5) expect(c.lineFormat).toBe('decimal');
+          } else if (sub === 'balance_scale') {
+            expect(c.balanceTargetValue!).toBeGreaterThan(0);
+            expect(c.balanceWeights!.length).toBeGreaterThanOrEqual(3);
+          } else if (sub === 'bucket_sort') {
+            expect(c.sortItems!.length).toBe(6);
+            expect(c.sortItems!.some((it) => it.bucket === 'left')).toBe(true);
+            expect(c.sortItems!.some((it) => it.bucket === 'right')).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it('generates at least 10 varied challenges in randomized order with interactive mechanics for every zone and grade', () => {
+    expect(DEFAULT_MISSION_LENGTH).toBeGreaterThanOrEqual(10);
+    const rngA = seededRng(777);
+    const rngB = seededRng(99991);
+
+    for (const zone of zones) {
+      for (const grade of grades) {
+        const missionA = generateMission(zone, grade, 1, DEFAULT_MISSION_LENGTH, rngA);
+        const missionB = generateMission(zone, grade, 1, DEFAULT_MISSION_LENGTH, rngB);
+
+        expect(missionA.length).toBeGreaterThanOrEqual(10);
+        expect(missionB.length).toBeGreaterThanOrEqual(10);
+
+        // Every challenge matches requested grade and zone
+        for (const item of missionA) {
           expect(item.grade).toBe(grade);
           expect(item.zoneId).toBe(zone);
         }
+
+        // At least 8 of 10 challenges must be hands-on interactive (not plain multiple-choice)
+        const nonChoiceCount = missionA.filter((m) => m.interaction !== 'choice').length;
+        expect(nonChoiceCount).toBeGreaterThanOrEqual(8);
+
+        // At least 3 distinct interaction types per 10-challenge level
+        const interactionKinds = new Set(missionA.map((m) => m.interaction));
+        expect(interactionKinds.size).toBeGreaterThanOrEqual(3);
+
+        // Order is genuinely randomized between seeds
+        const seqA = missionA.map((m) => m.mineduCode).join('|');
+        const seqB = missionB.map((m) => m.mineduCode).join('|');
+        expect(seqA).not.toBe(seqB);
       }
     }
   });

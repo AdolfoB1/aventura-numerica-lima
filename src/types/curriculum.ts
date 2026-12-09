@@ -33,7 +33,21 @@ export type ZoneId =
   | 'arenales'
   | 'jockey';
 
-export type EngineType = 'base10' | 'paev' | 'bodega' | 'fractions_mental';
+export type EngineType =
+  | 'base10'
+  | 'paev'
+  | 'bodega'
+  | 'fractions_mental'
+  | 'matific_lab';
+
+export type InteractionKind =
+  | 'drag_drop'
+  | 'balance'
+  | 'number_line'
+  | 'sort_buckets'
+  | 'grid_build'
+  | 'keypad'
+  | 'choice';
 
 export type PaevCategory =
   | 'cambio'
@@ -60,6 +74,7 @@ export interface BaseChallenge {
   grade: Grade;
   zoneId: ZoneId;
   engine: EngineType;
+  interaction?: InteractionKind;
   difficulty: 1 | 2 | 3;
   capacity: MineduCapacity;
   umcFocus: UmcFocusArea;
@@ -72,12 +87,14 @@ export interface BaseChallenge {
 
 export interface Base10Challenge extends BaseChallenge {
   engine: 'base10';
-  mode: 'build' | 'regroup_add' | 'regroup_sub';
+  mode: 'build' | 'regroup_add' | 'regroup_sub' | 'decompose_cards';
   targetNumber: number; // Respuesta final esperada
   operandA?: number;
   operandB?: number;
   maxPlace: 'D' | 'C' | 'UM';
   highlightsZeroPlaceholder?: boolean;
+  // For decompose_cards: drag place-value cards into UM/C/D/U slots
+  cardPool?: number[];
 }
 
 export interface PaevBarModel {
@@ -92,9 +109,29 @@ export interface PaevBarModel {
   }>;
 }
 
+export type PaevOperator = '+' | '−' | '×' | '÷';
+
+export interface PaevEquationSpec {
+  left: number;
+  operator: PaevOperator;
+  right: number;
+  commutative?: boolean;
+  numberChoices: number[];
+  operatorChoices: PaevOperator[];
+}
+
+export interface PaevBarSlotSpec {
+  slotId: string;
+  label: BilingualText;
+  expectedValue: string;
+  color: 'slate' | 'sky' | 'amber' | 'emerald' | 'rose';
+  isTop?: boolean;
+}
+
 export interface PaevChallenge extends BaseChallenge {
   engine: 'paev';
   paevCategory: PaevCategory;
+  interactionMode?: 'bar_builder' | 'equation_builder' | 'keypad' | 'choice';
   story: BilingualText;
   question: BilingualText;
   barModel: PaevBarModel;
@@ -102,17 +139,31 @@ export interface PaevChallenge extends BaseChallenge {
   unit: BilingualText;
   options: number[];
   operationLabel: string; // e.g. "34 + 18 = 52"
+  equationSpec?: PaevEquationSpec;
+  barSlots?: PaevBarSlotSpec[];
+  barTokens?: string[];
+}
+
+export interface BodegaCatalogItem {
+  id: string;
+  emoji: string;
+  name: BilingualText;
+  priceCents: number;
 }
 
 export interface BodegaChallenge extends BaseChallenge {
   engine: 'bodega';
-  mode: 'pay_exact' | 'give_change';
+  mode: 'pay_exact' | 'give_change' | 'price_sort' | 'cart_budget';
   itemEmoji: string;
   itemName: BilingualText;
   priceCents: number; // Always integer cents (e.g., 1250 = S/ 12.50)
   paidCents?: number; // For give_change mode
-  targetCents: number; // Exact amount user must build on tray
+  targetCents: number; // Exact amount user must build on tray or cart
   allowCents: boolean; // True for 5th grade (and gentle 0.50 in 4th)
+  // For price_sort (drag products into ascending order) and cart_budget (drag items matching targetCents)
+  catalogItems?: BodegaCatalogItem[];
+  expectedOrderIds?: string[];
+  requiredItemCount?: number;
 }
 
 export interface FractionVisualItem {
@@ -123,17 +174,32 @@ export interface FractionVisualItem {
 
 export interface FractionMentalChallenge extends BaseChallenge {
   engine: 'fractions_mental';
-  submode: 'fraction_build' | 'fraction_compare' | 'mental_array' | 'mental_choice';
-  // For fraction_build (user clicks slices to shade target numerator / denominator)
+  submode:
+    | 'fraction_build'
+    | 'fraction_compare'
+    | 'mental_array'
+    | 'mental_choice'
+    | 'array_builder'
+    | 'equal_sharing';
+  // For fraction_build (drag slices or tap to shade target numerator / denominator)
   targetFraction?: FractionVisualItem;
-  // For fraction_compare (choose larger / equivalent fraction visually)
+  // Optional pre-shaded starting slices (e.g. homogeneous fraction addition 2/8 + 3/8)
+  initialShaded?: number;
+  // For fraction_compare (drag >, =, < onto visual fraction scale)
   compareLeft?: FractionVisualItem;
   compareRight?: FractionVisualItem;
   compareAnswer?: 'left' | 'right' | 'equal';
-  // For mental_array (2nd/3rd grade visual multiplication/double/half/decomposition)
+  // For mental_array & array_builder (2nd/3rd grade visual multiplication/double/half)
   arrayRows?: number;
   arrayCols?: number;
   arrayEmoji?: string;
+  gridMaxRows?: number;
+  gridMaxCols?: number;
+  // For equal_sharing (drag items equally into N containers)
+  sharingTotal?: number;
+  sharingGroups?: number;
+  sharingEmoji?: string;
+  sharingGroupLabel?: BilingualText;
   // For mental_choice (multiples, divisors, decomposition, quick calculation)
   equationDisplay?: string;
   numericAnswer?: number;
@@ -142,11 +208,52 @@ export interface FractionMentalChallenge extends BaseChallenge {
   correctOptionIndex?: number;
 }
 
+export interface BalanceWeightChip {
+  id: string;
+  label: string;
+  value: number; // numeric weight (can be integer, cents, or scaled fraction units)
+}
+
+export interface BucketSortItem {
+  id: string;
+  label: string;
+  bucket: 'left' | 'right';
+}
+
+export interface MatificLabChallenge extends BaseChallenge {
+  engine: 'matific_lab';
+  submode: 'number_line' | 'balance_scale' | 'bucket_sort';
+  // 1) Number line (whole numbers with jumps, or fractions/decimals)
+  lineMin?: number;
+  lineMax?: number;
+  lineStep?: number; // tick step
+  lineStart?: number; // starting position of marker
+  lineTarget?: number; // exact value to land on
+  lineFormat?: 'integer' | 'fraction' | 'decimal';
+  lineDenominator?: number; // used when lineFormat === 'fraction' (min/max/step/target are numerator ticks)
+  lineJumpButtons?: number[]; // e.g. [+10, +1, -1] for Metropolitano bus jumps
+  lineMarkerEmoji?: string;
+  // 2) Balance scale (animated tilt scale where user drags weights onto right pan)
+  balanceLeftLabel?: string;
+  balanceTargetValue?: number;
+  balanceUnit?: BilingualText;
+  balanceFormat?: 'integer' | 'soles' | 'fraction';
+  balanceDenominator?: number;
+  balanceWeights?: BalanceWeightChip[];
+  // 3) Bucket sort (drag 4–6 chips into left/right buckets)
+  leftBucketTitle?: BilingualText;
+  rightBucketTitle?: BilingualText;
+  leftBucketEmoji?: string;
+  rightBucketEmoji?: string;
+  sortItems?: BucketSortItem[];
+}
+
 export type MathChallenge =
   | Base10Challenge
   | PaevChallenge
   | BodegaChallenge
-  | FractionMentalChallenge;
+  | FractionMentalChallenge
+  | MatificLabChallenge;
 
 export interface AttemptRecord {
   id: string;
