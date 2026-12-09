@@ -19,6 +19,12 @@ export const COMPANIONS: Array<{
     bio: { es: 'Súper esponjosa y curiosa con los números', en: 'Super fluffy and curious about numbers' },
   },
   {
+    id: 'mini',
+    name: { es: 'Mini', en: 'Mini' },
+    species: { es: 'Gatita Naranja', en: 'Fluffy Ginger Cat' },
+    bio: { es: 'Juguetona, veloz y lista para cada reto', en: 'Playful, quick & ready for every quest' },
+  },
+  {
     id: 'penguin',
     name: { es: 'Pipo', en: 'Pipo' },
     species: { es: 'Pingüino de Humboldt', en: 'Humboldt Penguin' },

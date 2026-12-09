@@ -3,6 +3,8 @@ import { motion, useReducedMotion } from 'framer-motion';
 import type { AccessoryId, CompanionId } from '../types/curriculum';
 import nikkiAvatar from '../assets/nikki-avatar.png';
 import nikkiCelebrate from '../assets/nikki-celebrate.png';
+import miniAvatar from '../assets/mini-avatar.png';
+import miniCelebrate from '../assets/mini-celebrate.png';
 
 export type AvatarMood = 'idle' | 'celebrate';
 
@@ -187,6 +189,18 @@ export function AvatarBadge({
           {companion === 'nikki' && (
             <image
               href={isCelebrating ? nikkiCelebrate : nikkiAvatar}
+              x="6"
+              y="10"
+              width="88"
+              height="88"
+              preserveAspectRatio="xMidYMid meet"
+              style={{ imageRendering: 'pixelated' }}
+            />
+          )}
+
+          {companion === 'mini' && (
+            <image
+              href={isCelebrating ? miniCelebrate : miniAvatar}
               x="6"
               y="10"
               width="88"

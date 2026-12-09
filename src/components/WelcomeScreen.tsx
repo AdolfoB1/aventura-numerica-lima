@@ -265,7 +265,7 @@ export function WelcomeScreen({
             <div className="font-bold text-slate-800 mb-2.5">
               {pickText(UI_TEXT.chooseCompanion, language)}
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {COMPANIONS.map((c) => {
                 const selected = companion === c.id;
                 return (

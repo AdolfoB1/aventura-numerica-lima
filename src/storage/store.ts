@@ -63,6 +63,7 @@ export function saveSettings(settings: AppSettings): void {
 export function createInitialCompanionPoints(): CompanionPointsMap {
   return {
     nikki: 0,
+    mini: 0,
     penguin: 0,
     fox: 0,
     llama: 0,
@@ -77,6 +78,7 @@ export function normalizeCompanionPoints(
   if (!points) return base;
   return {
     nikki: Math.max(0, Number(points.nikki) || 0),
+    mini: Math.max(0, Number(points.mini) || 0),
     penguin: Math.max(0, Number(points.penguin) || 0),
     fox: Math.max(0, Number(points.fox) || 0),
     llama: Math.max(0, Number(points.llama) || 0),
@@ -126,7 +128,7 @@ export function changeProfileCompanion(
   };
 }
 
-const VALID_COMPANIONS: CompanionId[] = ['nikki', 'penguin', 'fox', 'llama', 'bear'];
+const VALID_COMPANIONS: CompanionId[] = ['nikki', 'mini', 'penguin', 'fox', 'llama', 'bear'];
 const VALID_ACCESSORIES: AccessoryId[] = [
   'none',
   'chullo',

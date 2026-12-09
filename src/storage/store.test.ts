@@ -141,11 +141,18 @@ describe('Local-First Multi-Profile Store & Pilot Analytics', () => {
     expect(getCompanionPoints(stu, 'nikki')).toBe(55);
     expect(getCompanionLevel(getCompanionPoints(stu, 'nikki'))).toBe(2);
 
-    // Switch companion to llama and earn points for llama without losing Nikki's points
+    // Switch companion to mini, then llama, without losing each companion's points
+    stu = changeProfileCompanion(stu, 'mini');
+    expect(stu.companion).toBe('mini');
+    stu = awardCompanionPoints(stu, 25);
+    expect(getCompanionPoints(stu, 'mini')).toBe(25);
+    expect(getCompanionPoints(stu, 'nikki')).toBe(55);
+
     stu = changeProfileCompanion(stu, 'llama');
     expect(stu.companion).toBe('llama');
     stu = awardCompanionPoints(stu, 10);
     expect(getCompanionPoints(stu, 'llama')).toBe(10);
+    expect(getCompanionPoints(stu, 'mini')).toBe(25);
     expect(getCompanionPoints(stu, 'nikki')).toBe(55);
   });
 

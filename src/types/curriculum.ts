@@ -56,7 +56,7 @@ export type PaevCategory =
   | 'igualacion'
   | 'multiplicativo';
 
-export type CompanionId = 'nikki' | 'penguin' | 'fox' | 'llama' | 'bear';
+export type CompanionId = 'nikki' | 'mini' | 'penguin' | 'fox' | 'llama' | 'bear';
 
 export type CompanionPointsMap = Record<CompanionId, number>;
 
