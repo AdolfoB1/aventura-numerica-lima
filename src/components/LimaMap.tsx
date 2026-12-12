@@ -14,6 +14,7 @@ import { AvatarBadge } from './AvatarBadge';
 import { ElfCharacter } from './ElfCharacter';
 import {
   ELF_SPOTTED_MESSAGES,
+  getActiveElfVariant,
   getDaysUntilChristmasEve,
   getElfHidingZone,
   getLocalDateKey,
@@ -74,6 +75,7 @@ export function LimaMap({
         profile.elfFindsTotal ?? 0
       )
     : null;
+  const activeHidingElf = getActiveElfVariant(now, profile.elfFindsTotal ?? 0);
   const visibleBadges = BADGES.filter(
     (b) => b.seasonal !== 'elf' || elfSeason || profile.badges.includes(b.id)
   );
@@ -323,8 +325,8 @@ export function LimaMap({
           className="mb-6 rounded-3xl p-4 sm:p-5 bg-gradient-to-r from-red-600 via-rose-600 to-emerald-600 text-white border-2 border-red-200 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4"
         >
           <div className="flex items-center gap-3.5">
-            <div className="bg-white/95 rounded-2xl p-1.5 shadow-sm shrink-0">
-              <ElfCharacter size="md" peeking />
+            <div className="bg-white/95 rounded-2xl px-2.5 py-1.5 shadow-sm shrink-0">
+              <ElfCharacter variant="trio" size="md" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -442,7 +444,7 @@ export function LimaMap({
                           aria-label={pickText(UI_TEXT.elfPeekTooltip, language)}
                           className="btn-tactile relative bg-white/95 hover:bg-amber-50 rounded-2xl p-1 border-2 border-red-400 shadow-md cursor-pointer"
                         >
-                          <ElfCharacter size="sm" peeking />
+                          <ElfCharacter variant={activeHidingElf} size="sm" peeking />
                           <span className="absolute -top-2 -right-2 text-xs bg-red-600 text-white font-extrabold px-1.5 py-0.5 rounded-full shadow-xs">
                             !
                           </span>

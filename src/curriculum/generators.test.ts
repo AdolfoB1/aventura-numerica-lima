@@ -13,6 +13,7 @@ import {
 } from './generators';
 import type { Grade, ZoneId } from '../types/curriculum';
 import {
+  getActiveElfVariant,
   getDaysUntilChristmasEve,
   getElfHidingZone,
   isElfSeasonActive,
@@ -285,6 +286,14 @@ describe('MINEDU Bilingual Curriculum Generators (10+ Randomized Matific Challen
     expect(zones).toContain(spot0);
     expect(zones).toContain(spot1);
     expect(spot0).not.toBe(spot1);
+
+    const elfCycle = [
+      getActiveElfVariant(dec12, 0),
+      getActiveElfVariant(dec12, 1),
+      getActiveElfVariant(dec12, 2),
+    ];
+    expect(new Set(elfCycle)).toEqual(new Set(['left', 'center', 'right']));
+    expect(getActiveElfVariant(dec12, 3)).toBe(elfCycle[0]);
 
     const missionDuringElf = generateMission('larcomar', 3, 1, DEFAULT_MISSION_LENGTH, seededRng(123), dec24Late);
     const missionAfterElf = generateMission('larcomar', 3, 1, DEFAULT_MISSION_LENGTH, seededRng(123), dec25Early);

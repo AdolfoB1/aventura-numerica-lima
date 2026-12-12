@@ -509,12 +509,12 @@ export const UI_TEXT = {
   },
   // Elf on the Shelf seasonal event (Dec 1 – Dec 24)
   elfBannerTitle: {
-    es: 'Especial Elf on the Shelf · El Duende Travieso',
-    en: 'Elf on the Shelf Special · The Mischievous Elf',
+    es: 'Especial Elf on the Shelf · Los Duendes Traviesos',
+    en: 'Elf on the Shelf Special · The Mischievous Elves',
   },
   elfBannerSubtitle: {
-    es: '¡El Duende Travieso anda escondido por Lima hasta el 24 de diciembre! Encuéntralo en el mapa y tócalo para ganar Intis extra.',
-    en: 'The Mischievous Elf is hiding around Lima until Dec 24! Spot him on the map and tap him for bonus Intis.',
+    es: '¡Los 3 Duendes Traviesos andan escondiéndose por Lima hasta el 24 de diciembre! Encuéntralos en el mapa y tócalos para ganar Intis extra.',
+    en: 'The 3 Mischievous Elves are taking turns hiding around Lima until Dec 24! Spot them on the map and tap for bonus Intis.',
   },
   elfDaysLeft: {
     es: 'días hasta el 24 dic',
@@ -529,12 +529,12 @@ export const UI_TEXT = {
     en: 'Last day! Today is Dec 24',
   },
   elfPeekTooltip: {
-    es: '¡Tocaste al Duende Travieso!',
-    en: 'Tap The Mischievous Elf!',
+    es: '¡Toca al Duende Travieso!',
+    en: 'Tap the Mischievous Elf!',
   },
   elfFoundDailyCap: {
-    es: '¡Lo volviste a encontrar! Ya ganaste tus 3 premios diarios, pero sigue jugando a las escondidas.',
-    en: 'You spotted him again! You already earned all 3 daily bonuses—keep playing hide-and-seek!',
+    es: '¡Los volviste a encontrar! Ya ganaste tus 3 premios diarios, pero siguen jugando a las escondidas.',
+    en: 'You spotted them again! You already earned all 3 daily bonuses—keep playing hide-and-seek!',
   },
   elfLimitedBadge: {
     es: 'Hasta 24 dic',

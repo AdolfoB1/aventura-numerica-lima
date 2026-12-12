@@ -1,8 +1,12 @@
 import type { BilingualText, ZoneId } from '../types/curriculum';
 
+export type ElfMemberId = 'left' | 'center' | 'right';
+
+export const ELF_MEMBERS: readonly ElfMemberId[] = ['left', 'center', 'right'];
+
 export const ELF_NAME: BilingualText = {
-  es: 'El Duende Travieso',
-  en: 'The Mischievous Elf',
+  es: 'Los Duendes Traviesos',
+  en: 'The Mischievous Elves',
 };
 
 /**
@@ -25,7 +29,7 @@ export function getDaysUntilChristmasEve(date: Date = new Date()): number | null
 }
 
 /**
- * Clave de fecha local YYYY-MM-DD para controlar hallazgos diarios del duende.
+ * Clave de fecha local YYYY-MM-DD para controlar hallazgos diarios de los duendes.
  */
 export function getLocalDateKey(date: Date = new Date()): string {
   const y = date.getFullYear();
@@ -35,8 +39,8 @@ export function getLocalDateKey(date: Date = new Date()): string {
 }
 
 /**
- * Escoge en qué zona del mapa está escondido el Duende Travieso según el día y
- * cuántas veces ya lo encontraron hoy (así cambia de escondite cada vez que lo atrapan).
+ * Escoge en qué zona del mapa está escondido uno de los Duendes Traviesos según el día y
+ * cuántas veces ya los encontraron (así cambian de escondite cada vez que los atrapan).
  */
 export function getElfHidingZone(
   zones: readonly ZoneId[],
@@ -49,45 +53,55 @@ export function getElfHidingZone(
   return zones[idx];
 }
 
+/**
+ * Turna a los 3 duendes individuales ('left', 'center', 'right') para que se roten
+ * al esconderse en el mapa y al animar los retos navideños.
+ */
+export function getActiveElfVariant(date: Date = new Date(), offset = 0): ElfMemberId {
+  const daySeed = date.getFullYear() * 17 + (date.getMonth() + 1) * 5 + date.getDate();
+  const idx = Math.abs(daySeed + offset) % ELF_MEMBERS.length;
+  return ELF_MEMBERS[idx];
+}
+
 export const ELF_CHALLENGE_NOTES: BilingualText[] = [
   {
-    es: '🧝 El Duende Travieso dejó este reto mágico antes del 24 de diciembre.',
-    en: '🧝 The Mischievous Elf left this holiday math puzzle before Dec 24!',
+    es: '🎄 Los Duendes Traviesos dejaron este reto mágico antes del 24 de diciembre.',
+    en: '🎄 The Mischievous Elves left this holiday math puzzle before Dec 24!',
   },
   {
-    es: '🎄 ¡Psst! El Duende Travieso está mirando desde un estante cómo resuelves esto.',
-    en: '🎄 Psst! The Mischievous Elf is peeking from a shelf to watch you solve this!',
+    es: '✨ ¡Psst! Uno de los Duendes Traviesos está mirando desde un estante cómo resuelves esto.',
+    en: '✨ Psst! One of The Mischievous Elves is peeking from a shelf to watch you solve this!',
   },
   {
-    es: '🎁 El Duende Travieso escondió estrellas navideñas dentro de este reto.',
-    en: '🎁 The Mischievous Elf hid holiday stars inside this challenge!',
+    es: '🎁 Los Duendes Traviesos escondieron estrellas navideñas dentro de este reto.',
+    en: '🎁 The Mischievous Elves hid holiday stars inside this challenge!',
   },
   {
-    es: '❄️ ¡Travesura navideña! Resuelve este reto para sorprender al Duende Travieso.',
-    en: '❄️ Holiday mischief! Solve this quest to impress The Mischievous Elf!',
+    es: '❄️ ¡Travesura navideña! Resuelve este reto para sorprender a los Duendes Traviesos.',
+    en: '❄️ Holiday mischief! Solve this quest to impress The Mischievous Elves!',
   },
   {
-    es: '🎅 El Duende Travieso le contará a Papá Noel tu súper talento matemático.',
-    en: '🎅 The Mischievous Elf will tell Santa about your awesome math skills!',
+    es: '🎅 Los Duendes Traviesos le contarán a Papá Noel tu súper talento matemático.',
+    en: '🎅 The Mischievous Elves will tell Santa about your awesome math skills!',
   },
   {
-    es: '✨ Reto especial de diciembre: ¡el Duende Travieso dice que tú puedes lograrlo!',
-    en: '✨ December special quest: The Mischievous Elf knows you can do it!',
+    es: '⭐ Reto especial de diciembre: ¡los Duendes Traviesos saben que tú puedes lograrlo!',
+    en: '⭐ December special quest: The Mischievous Elves know you can do it!',
   },
 ];
 
 export const ELF_SPOTTED_MESSAGES: BilingualText[] = [
   {
-    es: '¡Atrapaste al Duende Travieso! Se rió y salió corriendo a esconderse en otra zona de Lima.',
-    en: 'You spotted The Mischievous Elf! He giggled and dashed off to hide in another Lima spot.',
+    es: '¡Atrapaste a uno de los Duendes Traviesos! Se rió y otro duende corrió a esconderse en otra zona de Lima.',
+    en: 'You spotted one of The Mischievous Elves! They giggled and another elf dashed off to hide in Lima.',
   },
   {
-    es: '¡Jaja, me encontraste! El Duende Travieso dejó un poquito de magia navideña y cambió de escondite.',
-    en: 'Haha, you found me! The Mischievous Elf sprinkled some holiday magic and moved to a new hiding spot.',
+    es: '¡Jaja, me encontraste! Dejó un poquito de magia navideña y ahora le toca esconderse a otro duende.',
+    en: 'Haha, you found me! They sprinkled holiday magic and now another elf took a turn hiding.',
   },
   {
-    es: '¡Ojo de águila! El Duende Travieso saltó de su estante hacia otro lugar del mapa.',
-    en: 'Eagle eyes! The Mischievous Elf hopped off his shelf to another spot on the map.',
+    es: '¡Ojo de águila! El duende saltó de su estante y el trío cambió de escondite en el mapa.',
+    en: 'Eagle eyes! The elf hopped off the shelf and the trio picked a new hiding spot on the map.',
   },
 ];
 

@@ -451,14 +451,14 @@ export const BADGES: BadgeDefinition[] = [
   {
     id: 'elf_scout',
     emoji: '🎄',
-    title: { es: 'Buscador del Duende', en: 'Mischievous Elf Spotter' },
+    title: { es: 'Buscador de Duendes', en: 'Mischievous Elves Spotter' },
     description: {
-      es: 'Encontraste al Duende Travieso en la edición de diciembre.',
-      en: 'You spotted The Mischievous Elf during December.',
+      es: 'Encontraste a los Duendes Traviesos en la edición de diciembre.',
+      en: 'You spotted The Mischievous Elves during December.',
     },
     conditionText: {
-      es: 'Encuentra al Duende Travieso (hasta 24 dic)',
-      en: 'Spot The Mischievous Elf (until Dec 24)',
+      es: 'Encuentra a los Duendes Traviesos (hasta 24 dic)',
+      en: 'Spot The Mischievous Elves (until Dec 24)',
     },
     seasonal: 'elf',
   },
