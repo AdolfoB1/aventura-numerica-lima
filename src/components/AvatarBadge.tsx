@@ -428,6 +428,22 @@ export function AvatarBadge({
               <circle cx="61" cy="23" r="2" fill="#10b981" />
             </g>
           )}
+
+          {/* Elf on the Shelf Pointed Hat */}
+          {accessory === 'elf_hat' && (
+            <g>
+              <path
+                d="M25 30 Q43 0 77 7 Q66 17 75 30 Z"
+                fill="#dc2626"
+                stroke="#991b1b"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+              <path d="M34 21 Q51 12 67 18" fill="none" stroke="#16a34a" strokeWidth="4" strokeLinecap="round" />
+              <rect x="23" y="25" width="54" height="8" rx="4" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
+              <circle cx="78" cy="7" r="4.8" fill="#facc15" stroke="#ca8a04" strokeWidth="1.5" />
+            </g>
+          )}
         </motion.g>
       </svg>
     </div>

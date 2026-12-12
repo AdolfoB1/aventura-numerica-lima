@@ -11,6 +11,15 @@ import {
   parseImportedProfileProgress,
 } from '../storage/store';
 import { AvatarBadge } from './AvatarBadge';
+import { ElfCharacter } from './ElfCharacter';
+import {
+  ELF_SPOTTED_MESSAGES,
+  getDaysUntilChristmasEve,
+  getElfHidingZone,
+  getLocalDateKey,
+  isElfSeasonActive,
+  MAX_DAILY_ELF_BONUS_FINDS,
+} from '../utils/seasonal';
 import { playTone } from '../utils/speech';
 
 interface LimaMapProps {
@@ -22,6 +31,11 @@ interface LimaMapProps {
   onOpenShop: () => void;
   onOpenCompanions: () => void;
   onImportProfile: (profile: StudentProfile) => void;
+  onSpotElf: () => {
+    earnedIntis: number;
+    earnedCompanionPts: number;
+    unlockedBadge: boolean;
+  };
   onSwitchProfile: () => void;
 }
 
@@ -34,6 +48,7 @@ export function LimaMap({
   onOpenShop,
   onOpenCompanions,
   onImportProfile,
+  onSpotElf,
   onSwitchProfile,
 }: LimaMapProps) {
   const [showBadges, setShowBadges] = useState(false);
@@ -46,6 +61,39 @@ export function LimaMap({
   const activeCompanion = COMPANIONS.find((c) => c.id === profile.companion) || COMPANIONS[0];
   const activePoints = getCompanionPoints(profile);
   const activeLevel = getCompanionLevel(activePoints);
+
+  const now = new Date();
+  const elfSeason = isElfSeasonActive(now);
+  const daysLeftForElf = getDaysUntilChristmasEve(now);
+  const todayKey = getLocalDateKey(now);
+  const elfFindsToday = profile.lastElfFoundDate === todayKey ? (profile.elfFindsToday ?? 0) : 0;
+  const elfHidingZone = elfSeason
+    ? getElfHidingZone(
+        ZONES.map((z) => z.id),
+        now,
+        profile.elfFindsTotal ?? 0
+      )
+    : null;
+  const visibleBadges = BADGES.filter(
+    (b) => b.seasonal !== 'elf' || elfSeason || profile.badges.includes(b.id)
+  );
+
+  const handleCatchElf = () => {
+    const res = onSpotElf();
+    playTone(res.unlockedBadge ? 'fanfare' : 'coin', soundEnabled);
+    setCelebrateTick((t) => t + 1);
+    const msgIdx = (profile.elfFindsTotal ?? 0) % ELF_SPOTTED_MESSAGES.length;
+    const baseMsg = pickText(ELF_SPOTTED_MESSAGES[msgIdx], language);
+    if (res.earnedIntis > 0) {
+      const bonusPart =
+        language === 'es'
+          ? ` (+${res.earnedIntis} Intis y +${res.earnedCompanionPts} pts para ${pickText(activeCompanion.name, language)}${res.unlockedBadge ? ' · 🏅 ¡Medalla desbloqueada!' : ''})`
+          : ` (+${res.earnedIntis} Intis & +${res.earnedCompanionPts} pts for ${pickText(activeCompanion.name, language)}${res.unlockedBadge ? ' · 🏅 Badge unlocked!' : ''})`;
+      showNotice('ok', `${baseMsg}${bonusPart}`);
+    } else {
+      showNotice('ok', pickText(UI_TEXT.elfFoundDailyCap, language));
+    }
+  };
 
   const showNotice = (type: 'ok' | 'err', text: string) => {
     setProgressNotice({ type, text });
@@ -220,7 +268,7 @@ export function LimaMap({
             className="btn-tactile inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-purple-100 hover:bg-purple-200 text-purple-900 font-extrabold text-sm border-b-4 border-purple-300 cursor-pointer"
           >
             <Award className="w-4 h-4" />
-            {pickText(UI_TEXT.badgesButton, language)} ({profile.badges.length}/{BADGES.length})
+            {pickText(UI_TEXT.badgesButton, language)} ({profile.badges.length}/{visibleBadges.length})
           </button>
 
           <button
@@ -268,6 +316,44 @@ export function LimaMap({
         </div>
       </motion.section>
 
+      {elfSeason && (
+        <motion.section
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-6 rounded-3xl p-4 sm:p-5 bg-gradient-to-r from-red-600 via-rose-600 to-emerald-600 text-white border-2 border-red-200 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4"
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="bg-white/95 rounded-2xl p-1.5 shadow-sm shrink-0">
+              <ElfCharacter size="md" peeking />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-display text-lg sm:text-xl font-bold leading-tight">
+                  🎄 {pickText(UI_TEXT.elfBannerTitle, language)}
+                </span>
+              </div>
+              <p className="text-red-50 text-xs sm:text-sm font-semibold mt-0.5">
+                {pickText(UI_TEXT.elfBannerSubtitle, language)}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 shrink-0">
+            <span className="px-3 py-1.5 rounded-full bg-white text-red-700 font-extrabold text-xs shadow-xs">
+              {daysLeftForElf === 0
+                ? pickText(UI_TEXT.elfLastDay, language)
+                : daysLeftForElf === 1
+                  ? pickText(UI_TEXT.elfOneDayLeft, language)
+                  : `⏳ ${daysLeftForElf} ${pickText(UI_TEXT.elfDaysLeft, language)}`}
+            </span>
+            <span className="px-3 py-1.5 rounded-full bg-emerald-950/35 border border-white/25 text-white font-extrabold text-xs">
+              🎁 {Math.min(elfFindsToday, MAX_DAILY_ELF_BONUS_FINDS)}/{MAX_DAILY_ELF_BONUS_FINDS}{' '}
+              {language === 'es' ? 'premios hoy' : 'bonuses today'}
+            </span>
+          </div>
+        </motion.section>
+      )}
+
       {progressNotice && (
         <div
           className={`mb-5 px-4 py-3 rounded-2xl border-2 font-bold text-sm ${
@@ -293,7 +379,7 @@ export function LimaMap({
             {pickText(UI_TEXT.badgesTitle, language)}
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            {BADGES.map((b) => {
+            {visibleBadges.map((b) => {
               const unlocked = profile.badges.includes(b.id);
               return (
                 <div
@@ -320,18 +406,21 @@ export function LimaMap({
         </motion.section>
       )}
 
-      {/* 4 Iconic Lima Zones Grid */}
+      {/* Iconic Lima Zones Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {ZONES.map((zone, idx) => {
           const stars = getBestStars(zone.id);
           const diffLevel = profile.adaptiveLevel[zone.id] || 1;
+          const isElfHere = elfSeason && elfHidingZone === zone.id;
           return (
             <motion.div
               key={zone.id}
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.06 }}
-              className={`bg-white rounded-3xl overflow-hidden border-2 ${zone.borderColor} shadow-lg flex flex-col justify-between`}
+              transition={{ delay: idx * 0.04 }}
+              className={`bg-white rounded-3xl overflow-hidden border-2 ${
+                isElfHere ? 'border-red-400 ring-2 ring-red-200' : zone.borderColor
+              } shadow-lg flex flex-col justify-between relative`}
             >
               <div>
                 <div className={`bg-gradient-to-r ${zone.gradient} p-5 text-white relative`}>
@@ -344,9 +433,25 @@ export function LimaMap({
                         {pickText(zone.title, language)}
                       </h2>
                     </div>
-                    <span className="text-5xl drop-shadow-sm select-none" aria-hidden="true">
-                      {zone.emoji}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {isElfHere && (
+                        <button
+                          type="button"
+                          onClick={handleCatchElf}
+                          title={pickText(UI_TEXT.elfPeekTooltip, language)}
+                          aria-label={pickText(UI_TEXT.elfPeekTooltip, language)}
+                          className="btn-tactile relative bg-white/95 hover:bg-amber-50 rounded-2xl p-1 border-2 border-red-400 shadow-md cursor-pointer"
+                        >
+                          <ElfCharacter size="sm" peeking />
+                          <span className="absolute -top-2 -right-2 text-xs bg-red-600 text-white font-extrabold px-1.5 py-0.5 rounded-full shadow-xs">
+                            !
+                          </span>
+                        </button>
+                      )}
+                      <span className="text-5xl drop-shadow-sm select-none" aria-hidden="true">
+                        {zone.emoji}
+                      </span>
+                    </div>
                   </div>
                 </div>
 

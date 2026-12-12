@@ -12,6 +12,12 @@ import type {
   ZoneId,
 } from '../types/curriculum';
 import { SHOP_ITEMS } from '../curriculum/taxonomy';
+import {
+  ELF_FIND_BONUS_COMPANION_PTS,
+  ELF_FIND_BONUS_INTIS,
+  getLocalDateKey,
+  MAX_DAILY_ELF_BONUS_FINDS,
+} from '../utils/seasonal';
 
 /**
  * Namespace aislado para GitHub Pages (evita colisiones en localStorage bajo <usuario>.github.io)
@@ -137,14 +143,21 @@ const VALID_ACCESSORIES: AccessoryId[] = [
   'crown',
   'scarf',
   'backpack',
+  'elf_hat',
 ];
-const VALID_ZONES: ZoneId[] = [
+export const VALID_ZONES: ZoneId[] = [
   'bodega',
   'metropolitano',
   'parque',
   'cocina',
   'arenales',
   'jockey',
+  'larcomar',
+  'pentagonito',
+  'elpolo',
+  'inverso',
+  'funjungle',
+  'eureka',
 ];
 
 export const PROGRESS_EXPORT_FORMAT = 'aventura-numerica-lima-progress';
@@ -157,6 +170,12 @@ export function createInitialAdaptiveLevel(): Record<ZoneId, 1 | 2 | 3> {
     cocina: 1,
     arenales: 1,
     jockey: 1,
+    larcomar: 1,
+    pentagonito: 1,
+    elpolo: 1,
+    inverso: 1,
+    funjungle: 1,
+    eureka: 1,
   };
 }
 
@@ -216,6 +235,9 @@ export function normalizeProfile(raw: Partial<StudentProfile>): StudentProfile {
     completions: Array.isArray(raw.completions) ? raw.completions : [],
     attempts: Array.isArray(raw.attempts) ? raw.attempts : [],
     badges: Array.isArray(raw.badges) ? raw.badges.filter((b): b is string => typeof b === 'string') : [],
+    elfFindsTotal: Math.max(0, Math.floor(Number(raw.elfFindsTotal) || 0)),
+    elfFindsToday: Math.max(0, Math.floor(Number(raw.elfFindsToday) || 0)),
+    lastElfFoundDate: typeof raw.lastElfFoundDate === 'string' ? raw.lastElfFoundDate : null,
     createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
   };
 }
@@ -278,6 +300,9 @@ export function createStudentProfile(params: {
     completions: [],
     attempts: [],
     badges: [],
+    elfFindsTotal: 0,
+    elfFindsToday: 0,
+    lastElfFoundDate: null,
     createdAt: new Date().toISOString(),
   };
 }
@@ -302,6 +327,13 @@ export function evaluateBadges(profile: StudentProfile): string[] {
   if (hasThreeStars('cocina')) set.add('kitchen_chef');
   if (hasThreeStars('arenales')) set.add('arenales_pro');
   if (hasThreeStars('jockey')) set.add('jockey_star');
+  if (hasThreeStars('larcomar')) set.add('larcomar_wave');
+  if (hasThreeStars('pentagonito')) set.add('pentagonito_runner');
+  if (hasThreeStars('elpolo')) set.add('elpolo_shopper');
+  if (hasThreeStars('inverso')) set.add('inverso_champ');
+  if (hasThreeStars('funjungle')) set.add('funjungle_jumper');
+  if (hasThreeStars('eureka')) set.add('eureka_genius');
+  if ((profile.elfFindsTotal ?? 0) >= 1) set.add('elf_scout');
 
   const langsUsed = new Set(profile.attempts.map((a) => a.language));
   if (langsUsed.has('es') && langsUsed.has('en')) {
@@ -397,6 +429,49 @@ export function saveSatisfactionOnLatestCompletion(
     satisfactionRating: rating,
   };
   return { ...profile, completions };
+}
+
+/**
+ * Registra el hallazgo del Duende Travieso en el mapa (temporada Elf on the Shelf).
+ * Entrega Intis y puntos de compañero en los primeros 3 hallazgos del día y desbloquea la medalla elf_scout.
+ */
+export function recordElfFound(
+  profile: StudentProfile,
+  now: Date = new Date()
+): {
+  updated: StudentProfile;
+  earnedIntis: number;
+  earnedCompanionPts: number;
+  unlockedBadge: boolean;
+} {
+  const today = getLocalDateKey(now);
+  const prevTodayCount = profile.lastElfFoundDate === today ? (profile.elfFindsToday ?? 0) : 0;
+  const nextTodayCount = prevTodayCount + 1;
+  const grantReward = prevTodayCount < MAX_DAILY_ELF_BONUS_FINDS;
+  const earnedIntis = grantReward ? ELF_FIND_BONUS_INTIS : 0;
+  const earnedCompanionPts = grantReward ? ELF_FIND_BONUS_COMPANION_PTS : 0;
+
+  let draft: StudentProfile = {
+    ...profile,
+    intis: profile.intis + earnedIntis,
+    elfFindsTotal: (profile.elfFindsTotal ?? 0) + 1,
+    elfFindsToday: nextTodayCount,
+    lastElfFoundDate: today,
+  };
+
+  if (earnedCompanionPts > 0) {
+    draft = awardCompanionPoints(draft, earnedCompanionPts, draft.companion);
+  }
+
+  const nextBadges = evaluateBadges(draft);
+  const unlockedBadge = !profile.badges.includes('elf_scout') && nextBadges.includes('elf_scout');
+
+  return {
+    updated: { ...draft, badges: nextBadges },
+    earnedIntis,
+    earnedCompanionPts,
+    unlockedBadge,
+  };
 }
 
 export function purchaseOrEquipAccessory(

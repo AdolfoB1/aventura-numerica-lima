@@ -1,6 +1,7 @@
 import { ArrowLeft, Coins, Flame, ShieldCheck, Volume2, VolumeX } from 'lucide-react';
 import type { Language, StudentProfile } from '../types/curriculum';
 import { pickText, UI_TEXT } from '../i18n/translations';
+import { isElfSeasonActive } from '../utils/seasonal';
 import { AvatarBadge } from './AvatarBadge';
 
 interface HeaderProps {
@@ -28,8 +29,13 @@ export function Header({
   onOpenAdultPanel,
   onSwitchProfile,
 }: HeaderProps) {
+  const elfSeason = isElfSeasonActive();
   return (
-    <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b-2 border-amber-200/80 shadow-xs">
+    <header
+      className={`sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b-2 shadow-xs ${
+        elfSeason ? 'border-red-200/90' : 'border-amber-200/80'
+      }`}
+    >
       <div className="max-w-5xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           {showBack && onBack ? (
@@ -44,7 +50,7 @@ export function Header({
           ) : (
             <div className="flex items-center gap-2 min-w-0">
               <span className="text-2xl select-none" aria-hidden="true">
-                ☀️
+                {elfSeason ? '🎄' : '☀️'}
               </span>
               <span className="font-display font-bold text-base sm:text-lg text-sky-900 truncate">
                 {pickText(UI_TEXT.appName, language)}

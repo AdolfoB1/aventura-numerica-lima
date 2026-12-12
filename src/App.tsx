@@ -17,12 +17,15 @@ import {
   loadProfiles,
   loadSettings,
   purchaseOrEquipAccessory,
+  recordElfFound,
   saveActiveProfileId,
   saveProfiles,
   saveSatisfactionOnLatestCompletion,
   saveSettings,
   upsertImportedProfile,
+  VALID_ZONES,
 } from './storage/store';
+import { isElfSeasonActive } from './utils/seasonal';
 import { pickText, UI_TEXT } from './i18n/translations';
 import { Header } from './components/Header';
 import { WelcomeScreen } from './components/WelcomeScreen';
@@ -45,7 +48,7 @@ function parseHashView(hasActiveProfile: boolean): ViewState {
   if (hash === '/adult') return { name: 'adult' };
   if (hash.startsWith('/mission/') && hasActiveProfile) {
     const zone = hash.replace('/mission/', '') as ZoneId;
-    if (['bodega', 'metropolitano', 'parque', 'cocina', 'arenales', 'jockey'].includes(zone)) {
+    if (VALID_ZONES.includes(zone)) {
       return { name: 'mission', zoneId: zone };
     }
   }
@@ -194,6 +197,19 @@ export function App() {
     updateActiveProfile((p) => saveSatisfactionOnLatestCompletion(p, rating));
   };
 
+  const handleSpotElf = () => {
+    if (!activeProfile) {
+      return { earnedIntis: 0, earnedCompanionPts: 0, unlockedBadge: false };
+    }
+    const result = recordElfFound(activeProfile);
+    setProfiles((prev) => prev.map((p) => (p.id === activeProfile.id ? result.updated : p)));
+    return {
+      earnedIntis: result.earnedIntis,
+      earnedCompanionPts: result.earnedCompanionPts,
+      unlockedBadge: result.unlockedBadge,
+    };
+  };
+
   const handleDeleteProfile = (id: string) => {
     setProfiles((prev) => prev.filter((p) => p.id !== id));
     if (activeProfileId === id) {
@@ -201,8 +217,14 @@ export function App() {
     }
   };
 
+  const elfSeason = isElfSeasonActive();
+
   return (
-    <div className="min-h-screen flex flex-col bg-amber-50 lima-pattern">
+    <div
+      className={`min-h-screen flex flex-col ${
+        elfSeason ? 'elf-season-pattern' : 'bg-amber-50 lima-pattern'
+      }`}
+    >
       <Header
         language={settings.language}
         soundEnabled={settings.soundEnabled}
@@ -242,6 +264,7 @@ export function App() {
             onOpenShop={() => setShopOpen(true)}
             onOpenCompanions={() => setCompanionModalOpen(true)}
             onImportProfile={handleImportProfile}
+            onSpotElf={handleSpotElf}
             onSwitchProfile={() => navigate({ name: 'welcome' })}
           />
         )}

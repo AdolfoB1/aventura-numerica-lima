@@ -3,6 +3,7 @@ import { Coins, X } from 'lucide-react';
 import type { AccessoryId, Language, StudentProfile } from '../types/curriculum';
 import { pickText, UI_TEXT } from '../i18n/translations';
 import { SHOP_ITEMS } from '../curriculum/taxonomy';
+import { isElfSeasonActive } from '../utils/seasonal';
 import { AvatarBadge } from './AvatarBadge';
 import { playTone } from '../utils/speech';
 
@@ -22,6 +23,10 @@ export function ShopModal({
   onClose,
 }: ShopModalProps) {
   const [celebrateTick, setCelebrateTick] = useState(0);
+  const elfSeason = isElfSeasonActive();
+  const visibleItems = SHOP_ITEMS.filter(
+    (item) => item.seasonal !== 'elf' || elfSeason || profile.unlockedAccessories.includes(item.id)
+  );
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border-4 border-amber-300 shadow-2xl p-5 sm:p-6">
@@ -64,7 +69,7 @@ export function ShopModal({
 
         {/* Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {SHOP_ITEMS.map((item) => {
+          {visibleItems.map((item) => {
             const owned = profile.unlockedAccessories.includes(item.id);
             const equipped = profile.accessory === item.id;
             const canAfford = profile.intis >= item.price;
@@ -75,14 +80,23 @@ export function ShopModal({
                 className={`p-4 rounded-2xl border-2 flex items-center justify-between gap-3 ${
                   equipped
                     ? 'bg-emerald-50 border-emerald-400'
-                    : 'bg-white border-slate-200'
+                    : item.seasonal === 'elf'
+                      ? 'bg-gradient-to-br from-red-50/70 to-emerald-50/70 border-red-200'
+                      : 'bg-white border-slate-200'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="text-3xl select-none">{item.emoji}</span>
                   <div className="min-w-0">
-                    <div className="font-display font-bold text-slate-900 truncate">
-                      {pickText(item.name, language)}
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-display font-bold text-slate-900 truncate">
+                        {pickText(item.name, language)}
+                      </span>
+                      {item.seasonal === 'elf' && elfSeason && (
+                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-200">
+                          🎄 {pickText(UI_TEXT.elfLimitedBadge, language)}
+                        </span>
+                      )}
                     </div>
                     <div className="text-xs text-slate-500">
                       {pickText(item.description, language)}

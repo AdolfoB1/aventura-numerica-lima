@@ -31,7 +31,13 @@ export type ZoneId =
   | 'cocina'
   | 'metropolitano'
   | 'arenales'
-  | 'jockey';
+  | 'jockey'
+  | 'larcomar'
+  | 'pentagonito'
+  | 'elpolo'
+  | 'inverso'
+  | 'funjungle'
+  | 'eureka';
 
 export type EngineType =
   | 'base10'
@@ -67,7 +73,8 @@ export type AccessoryId =
   | 'cape'
   | 'crown'
   | 'scarf'
-  | 'backpack';
+  | 'backpack'
+  | 'elf_hat';
 
 export interface BaseChallenge {
   id: string;
@@ -83,6 +90,7 @@ export interface BaseChallenge {
   hint1: BilingualText; // Nivel 1: pista conceptual
   hint2: BilingualText; // Nivel 2: apoyo visual/estratégico
   explanation: BilingualText; // Retroalimentación positiva al resolver
+  elfNote?: BilingualText; // Nota festiva temporal (Elf on the Shelf, hasta 24 dic)
 }
 
 export interface Base10Challenge extends BaseChallenge {
@@ -298,6 +306,9 @@ export interface StudentProfile {
   completions: MissionCompletion[];
   attempts: AttemptRecord[];
   badges: string[];
+  elfFindsTotal?: number;
+  elfFindsToday?: number;
+  lastElfFoundDate?: string | null;
   createdAt: string;
 }
 
@@ -320,6 +331,7 @@ export interface ShopItem {
   description: BilingualText;
   price: number;
   emoji: string;
+  seasonal?: 'elf';
 }
 
 export interface BadgeDefinition {
@@ -328,4 +340,5 @@ export interface BadgeDefinition {
   title: BilingualText;
   description: BilingualText;
   conditionText: BilingualText;
+  seasonal?: 'elf';
 }

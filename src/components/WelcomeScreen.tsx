@@ -7,6 +7,7 @@ import { COMPANIONS } from '../curriculum/taxonomy';
 import { PLACEMENT_QUESTIONS, recommendGradeFromPlacement } from '../curriculum/generators';
 import { getCompanionPoints, parseImportedProfileProgress } from '../storage/store';
 import { AvatarBadge } from './AvatarBadge';
+import { isElfSeasonActive } from '../utils/seasonal';
 import { playTone } from '../utils/speech';
 
 interface WelcomeScreenProps {
@@ -41,6 +42,7 @@ export function WelcomeScreen({
   const [placementDone, setPlacementDone] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const elfSeason = isElfSeasonActive();
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -105,9 +107,16 @@ export function WelcomeScreen({
         animate={{ opacity: 1, y: 0 }}
         className="text-center mb-8"
       >
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-100 border border-sky-200 text-sky-900 font-bold text-xs sm:text-sm mb-3">
-          <span>🇵🇪</span>
-          <span>{pickText(UI_TEXT.tagline, language)}</span>
+        <div className="flex flex-wrap items-center justify-center gap-2 mb-3">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-100 border border-sky-200 text-sky-900 font-bold text-xs sm:text-sm">
+            <span>🇵🇪</span>
+            <span>{pickText(UI_TEXT.tagline, language)}</span>
+          </div>
+          {elfSeason && (
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-red-100 to-emerald-100 border border-red-200 text-red-900 font-extrabold text-xs sm:text-sm">
+              <span>{pickText(UI_TEXT.elfWelcomeRibbon, language)}</span>
+            </div>
+          )}
         </div>
         <h1 className="font-display text-3xl sm:text-5xl font-bold text-sky-950 tracking-tight">
           {pickText(UI_TEXT.welcomeTitle, language)}

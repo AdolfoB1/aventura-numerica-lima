@@ -12,6 +12,11 @@ import {
   recommendGradeFromPlacement,
 } from './generators';
 import type { Grade, ZoneId } from '../types/curriculum';
+import {
+  getDaysUntilChristmasEve,
+  getElfHidingZone,
+  isElfSeasonActive,
+} from '../utils/seasonal';
 
 function seededRng(seed: number): () => number {
   let s = seed % 2147483647;
@@ -24,7 +29,20 @@ function seededRng(seed: number): () => number {
 
 describe('MINEDU Bilingual Curriculum Generators (10+ Randomized Matific Challenges)', () => {
   const grades: Grade[] = [2, 3, 4, 5];
-  const zones: ZoneId[] = ['bodega', 'metropolitano', 'parque', 'cocina', 'arenales', 'jockey'];
+  const zones: ZoneId[] = [
+    'bodega',
+    'metropolitano',
+    'parque',
+    'cocina',
+    'arenales',
+    'jockey',
+    'larcomar',
+    'pentagonito',
+    'elpolo',
+    'inverso',
+    'funjungle',
+    'eureka',
+  ];
 
   it('converts numbers including zero placeholders accurately in ES and EN', () => {
     expect(numberToWords(305)).toEqual({ es: 'trescientos cinco', en: 'three hundred five' });
@@ -243,5 +261,35 @@ describe('MINEDU Bilingual Curriculum Generators (10+ Randomized Matific Challen
     expect(recommendGradeFromPlacement(2)).toBe(3);
     expect(recommendGradeFromPlacement(3)).toBe(4);
     expect(recommendGradeFromPlacement(4)).toBe(5);
+  });
+
+  it('activates Elf on the Shelf notes only from Dec 1 through Dec 24 and turns off on Dec 25', () => {
+    const dec1 = new Date(2026, 11, 1, 8, 0, 0);
+    const dec12 = new Date(2026, 11, 12, 12, 0, 0);
+    const dec24Late = new Date(2026, 11, 24, 23, 59, 59);
+    const dec25Early = new Date(2026, 11, 25, 0, 0, 0);
+    const jan10 = new Date(2027, 0, 10, 10, 0, 0);
+
+    expect(isElfSeasonActive(dec1)).toBe(true);
+    expect(isElfSeasonActive(dec12)).toBe(true);
+    expect(isElfSeasonActive(dec24Late)).toBe(true);
+    expect(isElfSeasonActive(dec25Early)).toBe(false);
+    expect(isElfSeasonActive(jan10)).toBe(false);
+
+    expect(getDaysUntilChristmasEve(dec12)).toBe(12);
+    expect(getDaysUntilChristmasEve(dec24Late)).toBe(0);
+    expect(getDaysUntilChristmasEve(dec25Early)).toBeNull();
+
+    const spot0 = getElfHidingZone(zones, dec12, 0);
+    const spot1 = getElfHidingZone(zones, dec12, 1);
+    expect(zones).toContain(spot0);
+    expect(zones).toContain(spot1);
+    expect(spot0).not.toBe(spot1);
+
+    const missionDuringElf = generateMission('larcomar', 3, 1, DEFAULT_MISSION_LENGTH, seededRng(123), dec24Late);
+    const missionAfterElf = generateMission('larcomar', 3, 1, DEFAULT_MISSION_LENGTH, seededRng(123), dec25Early);
+
+    expect(missionDuringElf.filter((c) => Boolean(c.elfNote))).toHaveLength(3);
+    expect(missionAfterElf.filter((c) => Boolean(c.elfNote))).toHaveLength(0);
   });
 });

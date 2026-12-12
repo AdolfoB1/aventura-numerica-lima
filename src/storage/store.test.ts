@@ -13,6 +13,7 @@ import {
   parseImportedProfileProgress,
   PROFILES_KEY,
   purchaseOrEquipAccessory,
+  recordElfFound,
   STORAGE_PREFIX,
   upsertImportedProfile,
 } from './store';
@@ -233,5 +234,51 @@ describe('Local-First Multi-Profile Store & Pilot Analytics', () => {
     const res1 = applyMissionResult(res2.updated, 'metropolitano', tenLow, 'es');
     expect(res1.stars).toBe(1);
     expect(res1.updated.adaptiveLevel.metropolitano).toBe(1);
+  });
+
+  it('awards badges for the 6 new Lima zones and handles Elf on the Shelf finds & elf_hat', () => {
+    let stu = createStudentProfile({
+      nickname: 'Mateo',
+      grade: 3,
+      companion: 'mini',
+      language: 'es',
+    });
+
+    const newZoneBadges: Array<[Parameters<typeof applyMissionResult>[1], string]> = [
+      ['larcomar', 'larcomar_wave'],
+      ['pentagonito', 'pentagonito_runner'],
+      ['elpolo', 'elpolo_shopper'],
+      ['inverso', 'inverso_champ'],
+      ['funjungle', 'funjungle_jumper'],
+      ['eureka', 'eureka_genius'],
+    ];
+
+    for (const [zoneId, expectedBadge] of newZoneBadges) {
+      const perfectAttempts = Array.from({ length: 10 }, () => mockAttempt({ zoneId }));
+      const res = applyMissionResult(stu, zoneId, perfectAttempts, 'es');
+      expect(res.stars).toBe(3);
+      expect(res.updated.badges).toContain(expectedBadge);
+      stu = res.updated;
+    }
+
+    // Spot the Mischievous Elf up to 4 times on Dec 12: first 3 award Intis/pts, 4th caps daily bonus
+    const dec12 = new Date(2026, 11, 12, 14, 0, 0);
+    const find1 = recordElfFound(stu, dec12);
+    expect(find1.earnedIntis).toBe(10);
+    expect(find1.earnedCompanionPts).toBe(10);
+    expect(find1.unlockedBadge).toBe(true);
+    expect(find1.updated.badges).toContain('elf_scout');
+
+    const find2 = recordElfFound(find1.updated, dec12);
+    const find3 = recordElfFound(find2.updated, dec12);
+    const find4 = recordElfFound(find3.updated, dec12);
+    expect(find3.earnedIntis).toBe(10);
+    expect(find4.earnedIntis).toBe(0);
+    expect(find4.updated.elfFindsTotal).toBe(4);
+
+    // Purchase & equip seasonal elf_hat
+    const withElfHat = purchaseOrEquipAccessory(find4.updated, 'elf_hat');
+    expect(withElfHat.accessory).toBe('elf_hat');
+    expect(withElfHat.unlockedAccessories).toContain('elf_hat');
   });
 });

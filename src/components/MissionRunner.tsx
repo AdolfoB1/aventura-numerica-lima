@@ -16,6 +16,7 @@ import { DEFAULT_MISSION_LENGTH, generateMission } from '../curriculum/generator
 import { calculateAttemptPoints, getCompanionPoints } from '../storage/store';
 import { playTone, speakText, stopSpeech } from '../utils/speech';
 import { AvatarBadge } from './AvatarBadge';
+import { ElfCharacter } from './ElfCharacter';
 import { Base10Game } from './games/Base10Game';
 import { PaevGame } from './games/PaevGame';
 import { BodegaGame } from './games/BodegaGame';
@@ -479,6 +480,16 @@ export function MissionRunner({
             )}
           </div>
         </div>
+
+        {/* Elf on the Shelf Seasonal Challenge Note (Dec 1 – Dec 24) */}
+        {current.elfNote && (
+          <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-red-50 via-amber-50 to-emerald-50 border-2 border-red-200 text-red-950">
+            <ElfCharacter size="sm" peeking />
+            <p className="text-xs sm:text-sm font-extrabold leading-snug">
+              {pickText(current.elfNote, language)}
+            </p>
+          </div>
+        )}
 
         {/* Progressive 2-Level Scaffolding Hints */}
         {hintLevel >= 1 && !solved && (

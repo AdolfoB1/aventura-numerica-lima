@@ -16,6 +16,7 @@ import type {
   ZoneId,
 } from '../types/curriculum';
 import { formatSoles } from '../i18n/translations';
+import { ELF_CHALLENGE_NOTES, isElfSeasonActive } from '../utils/seasonal';
 
 export type Rng = () => number;
 
@@ -1571,6 +1572,72 @@ const JOCKEY_ITEMS: Array<{ emoji: string; name: BilingualText }> = [
   { emoji: '🎒', name: { es: 'Estuche escolar', en: 'School pencil case' } },
 ];
 
+const LARCOMAR_ITEMS: Array<{ emoji: string; name: BilingualText }> = [
+  { emoji: '🎳', name: { es: 'Partida de bowling', en: 'Bowling game' } },
+  { emoji: '🎬', name: { es: 'Entrada de cine frente al mar', en: 'Ocean-view cinema ticket' } },
+  { emoji: '🍦', name: { es: 'Helado en el malecón', en: 'Boardwalk gelato cone' } },
+  { emoji: '🧇', name: { es: 'Waffle con fresas', en: 'Strawberry waffle' } },
+  { emoji: '📘', name: { es: 'Libro de cuentos del mar', en: 'Ocean storybook' } },
+  { emoji: '🧢', name: { es: 'Gorra de Miraflores', en: 'Miraflores sun cap' } },
+  { emoji: '🍹', name: { es: 'Jugo de maracuyá helado', en: 'Iced passionfruit juice' } },
+  { emoji: '🌊', name: { es: 'Souvenir de la Costa Verde', en: 'Costa Verde souvenir' } },
+];
+
+const PENTAGONITO_ITEMS: Array<{ emoji: string; name: BilingualText }> = [
+  { emoji: '💧', name: { es: 'Botella de agua deportiva', en: 'Sports water bottle' } },
+  { emoji: '🍊', name: { es: 'Jugo de naranja natural', en: 'Fresh orange juice' } },
+  { emoji: '🚲', name: { es: 'Timbre para bicicleta', en: 'Bicycle bell' } },
+  { emoji: '🪢', name: { es: 'Cuerda para saltar', en: 'Jump rope' } },
+  { emoji: '🧢', name: { es: 'Visera para correr', en: 'Running visor' } },
+  { emoji: '🍎', name: { es: 'Pack de fruta fresca', en: 'Fresh fruit pack' } },
+  { emoji: '⏱️', name: { es: 'Cronómetro deportivo', en: 'Sports stopwatch' } },
+  { emoji: '🧤', name: { es: 'Guantes de ciclismo', en: 'Cycling gloves' } },
+];
+
+const ELPOLO_ITEMS: Array<{ emoji: string; name: BilingualText }> = [
+  { emoji: '🧸', name: { es: 'Juguete de colección', en: 'Collectible toy' } },
+  { emoji: '🧁', name: { es: 'Cupcake de vainilla', en: 'Vanilla cupcake' } },
+  { emoji: '🎨', name: { es: 'Set de acuarelas', en: 'Watercolor paint set' } },
+  { emoji: '🧩', name: { es: 'Caja de bloques armables', en: 'Building blocks set' } },
+  { emoji: '🍓', name: { es: 'Batido de fresa', en: 'Strawberry smoothie' } },
+  { emoji: '📖', name: { es: 'Libro ilustrado infantil', en: 'Illustrated kids book' } },
+  { emoji: '🍱', name: { es: 'Lonchera térmica', en: 'Insulated lunchbox' } },
+  { emoji: '🖍️', name: { es: 'Estuche de plumones', en: 'Marker set' } },
+];
+
+const INVERSO_ITEMS: Array<{ emoji: string; name: BilingualText }> = [
+  { emoji: '💳', name: { es: 'Recarga de tarjeta Inverso', en: 'Inverso arcade card top-up' } },
+  { emoji: '🏎️', name: { es: 'Partida en simulador de autos', en: 'Racing simulator play' } },
+  { emoji: '🏀', name: { es: 'Turno de básquet arcade', en: 'Arcade basketball play' } },
+  { emoji: '🍿', name: { es: 'Combo snack neón', en: 'Neon snack combo' } },
+  { emoji: '🧸', name: { es: 'Peluche de premio E-Tickets', en: 'E-Ticket prize plushie' } },
+  { emoji: '✨', name: { es: 'Pulsera luminosa neón', en: 'Neon glow bracelet' } },
+  { emoji: '🕹️', name: { es: 'Llavero gamer retro', en: 'Retro gamer keychain' } },
+  { emoji: '🎧', name: { es: 'Audífonos de zona gamer', en: 'Gamer zone headphones' } },
+];
+
+const FUNJUNGLE_ITEMS: Array<{ emoji: string; name: BilingualText }> = [
+  { emoji: '🧦', name: { es: 'Medias antideslizantes', en: 'Anti-slip jump socks' } },
+  { emoji: '🎟️', name: { es: 'Pase Inflata Park 60 min', en: 'Inflata Park 60-min pass' } },
+  { emoji: '🌿', name: { es: 'Brazalete Funtastic', en: 'Funtastic wristband' } },
+  { emoji: '🥽', name: { es: 'Turno de zona VR', en: 'VR zone session' } },
+  { emoji: '💧', name: { es: 'Botella de agua fría', en: 'Cold water bottle' } },
+  { emoji: '🥪', name: { es: 'Combo merienda selvática', en: 'Jungle snack combo' } },
+  { emoji: '🦁', name: { es: 'Vincha de explorador', en: 'Explorer headband' } },
+  { emoji: '📸', name: { es: 'Foto recuerdo en los inflables', en: 'Inflatable park souvenir photo' } },
+];
+
+const EUREKA_ITEMS: Array<{ emoji: string; name: BilingualText }> = [
+  { emoji: '🎟️', name: { es: 'Mega Pass Eureka Park', en: 'Eureka Park Mega Pass' } },
+  { emoji: '🚗', name: { es: 'Turno de carritos chocones', en: 'Bumper cars ride' } },
+  { emoji: '🚀', name: { es: 'Viaje en VR Space Ride', en: 'VR Space Ride ticket' } },
+  { emoji: '🧗', name: { es: 'Circuito Xtreme Arena', en: 'Xtreme Arena circuit' } },
+  { emoji: '🏒', name: { es: 'Partida de hockey aéreo', en: 'Air hockey game' } },
+  { emoji: '🧦', name: { es: 'Medias de salto Big Jump', en: 'Big Jump grip socks' } },
+  { emoji: '🍿', name: { es: 'Combo canchita y refresco', en: 'Popcorn & drink combo' } },
+  { emoji: '🎡', name: { es: 'Pulsera Time Pass', en: 'Time Pass wristband' } },
+];
+
 interface ShopTheme {
   zoneId: ZoneId;
   items: Array<{ emoji: string; name: BilingualText }>;
@@ -2613,6 +2680,12 @@ export function generateMatificLabChallenge(
     cocina: '🥧',
     arenales: '🎮',
     jockey: '🛍️',
+    larcomar: '🌊',
+    pentagonito: '🏃',
+    elpolo: '🏬',
+    inverso: '🕹️',
+    funjungle: '🌴',
+    eureka: '🎢',
   };
 
   /* --------------------------------------------------------------------------
@@ -2800,7 +2873,13 @@ export function generateMatificLabChallenge(
    * B) ANIMATED PHYSICS BALANCE SCALE (Equivalences: sums, Soles, fractions)
    * ------------------------------------------------------------------------ */
   if (submode === 'balance_scale') {
-    const isMoneyZone = zoneId === 'bodega' || zoneId === 'jockey' || zoneId === 'arenales';
+    const isMoneyZone =
+      zoneId === 'bodega' ||
+      zoneId === 'jockey' ||
+      zoneId === 'arenales' ||
+      zoneId === 'larcomar' ||
+      zoneId === 'elpolo' ||
+      zoneId === 'inverso';
 
     if (isMoneyZone && grade >= 4) {
       // Balance Soles & cents equivalence (4th: .50, 5th: .20/.30/.70/.80)
@@ -2850,7 +2929,14 @@ export function generateMatificLabChallenge(
       };
     }
 
-    if (grade >= 4 && (zoneId === 'cocina' || zoneId === 'jockey')) {
+    if (
+      grade >= 4 &&
+      (zoneId === 'cocina' ||
+        zoneId === 'jockey' ||
+        zoneId === 'elpolo' ||
+        zoneId === 'funjungle' ||
+        zoneId === 'eureka')
+    ) {
       // Fraction equivalence balance! e.g., 1/2 = 2/4 or 3/4 = 6/8 or 2/3 = 4/6
       const presets: Array<{
         leftLabel: string;
@@ -3363,6 +3449,1008 @@ const JOCKEY_THEME: ShopTheme = {
   placeLabel: { es: 'el Jockey Plaza', en: 'Jockey Plaza' },
 };
 
+const LARCOMAR_THEME: ShopTheme = {
+  zoneId: 'larcomar',
+  items: LARCOMAR_ITEMS,
+  placeLabel: { es: 'Larcomar', en: 'Larcomar' },
+};
+
+const PENTAGONITO_THEME: ShopTheme = {
+  zoneId: 'pentagonito',
+  items: PENTAGONITO_ITEMS,
+  placeLabel: { es: 'El Pentagonito', en: 'El Pentagonito' },
+};
+
+const ELPOLO_THEME: ShopTheme = {
+  zoneId: 'elpolo',
+  items: ELPOLO_ITEMS,
+  placeLabel: { es: 'el Centro Comercial El Polo', en: 'Centro Comercial El Polo' },
+};
+
+const INVERSO_THEME: ShopTheme = {
+  zoneId: 'inverso',
+  items: INVERSO_ITEMS,
+  placeLabel: { es: 'Inverso Sala Arcade', en: 'Inverso Arcade' },
+};
+
+const FUNJUNGLE_THEME: ShopTheme = {
+  zoneId: 'funjungle',
+  items: FUNJUNGLE_ITEMS,
+  placeLabel: { es: 'Fun Jungle', en: 'Fun Jungle' },
+};
+
+const EUREKA_THEME: ShopTheme = {
+  zoneId: 'eureka',
+  items: EUREKA_ITEMS,
+  placeLabel: { es: 'Eureka Park', en: 'Eureka Park' },
+};
+
+interface ThemedPaevCopy {
+  zoneId: ZoneId;
+  idPrefix: string;
+  codeTag: string;
+  g2: {
+    prompt: BilingualText;
+    unit: BilingualText;
+    topLabel: BilingualText;
+    part1Label: BilingualText;
+    part2Label: BilingualText;
+    story: (n1: string, start: number, added: number) => BilingualText;
+    question: (n1: string) => BilingualText;
+  };
+  g3: {
+    prompt: BilingualText;
+    unit: BilingualText;
+    story: (n1: string, n2: string, baseVal: number, diff: number) => BilingualText;
+    question: (n2: string) => BilingualText;
+  };
+  g4: {
+    prompt: BilingualText;
+    unit: BilingualText;
+    groupWord: BilingualText;
+    groupSingular: BilingualText;
+    story: (n1: string, groups: number, perGroup: number) => BilingualText;
+    question: (n1: string) => BilingualText;
+  };
+  g5: {
+    prompt: BilingualText;
+    unit: BilingualText;
+    usedLabel: BilingualText;
+    story: (boxes: number, perBox: number, used: number) => BilingualText;
+    question: BilingualText;
+  };
+}
+
+const NEW_ZONE_PAEV_COPY: Record<
+  'larcomar' | 'pentagonito' | 'elpolo' | 'inverso' | 'funjungle' | 'eureka',
+  ThemedPaevCopy
+> = {
+  larcomar: {
+    zoneId: 'larcomar',
+    idPrefix: 'lar-paev',
+    codeTag: 'LARCOMAR',
+    g2: {
+      prompt: {
+        es: 'Resuelve este reto de bowling frente al mar en Larcomar.',
+        en: 'Solve this oceanfront bowling quest at Larcomar.',
+      },
+      unit: { es: 'puntos', en: 'points' },
+      topLabel: { es: 'Puntaje total', en: 'Total score' },
+      part1Label: { es: '1.ª ronda', en: 'Round 1' },
+      part2Label: { es: '2.ª ronda', en: 'Round 2' },
+      story: (n1, start, added) => ({
+        es: `En el bowling de Larcomar, ${n1} anotó ${start} puntos en la primera ronda y ${added} puntos más en la segunda ronda.`,
+        en: `At Larcomar bowling, ${n1} scored ${start} points in round one and ${added} more points in round two.`,
+      }),
+      question: (n1) => ({
+        es: `¿Cuántos puntos logró ${n1} en total?`,
+        en: `How many points did ${n1} score in total?`,
+      }),
+    },
+    g3: {
+      prompt: {
+        es: 'Compara los puntajes del campeonato familiar en Larcomar.',
+        en: 'Compare the family tournament scores at Larcomar.',
+      },
+      unit: { es: 'puntos', en: 'points' },
+      story: (n1, n2, baseVal, diff) => ({
+        es: `En Larcomar, ${n1} hizo ${baseVal} puntos en el bowling. ${n2} hizo ${diff} puntos más que ${n1}.`,
+        en: `At Larcomar, ${n1} scored ${baseVal} bowling points. ${n2} scored ${diff} more points than ${n1}.`,
+      }),
+      question: (n2) => ({
+        es: `¿Cuántos puntos hizo ${n2}?`,
+        en: `How many points did ${n2} score?`,
+      }),
+    },
+    g4: {
+      prompt: {
+        es: 'Calcula los asientos del cine con vista al mar en Larcomar.',
+        en: 'Calculate the ocean-view cinema seats at Larcomar.',
+      },
+      unit: { es: 'asientos', en: 'seats' },
+      groupWord: { es: 'filas', en: 'rows' },
+      groupSingular: { es: 'Fila', en: 'Row' },
+      story: (n1, groups, perGroup) => ({
+        es: `${n1} contó ${groups} filas reservadas en el cine de Larcomar. Cada fila tiene exactamente ${perGroup} asientos.`,
+        en: `${n1} counted ${groups} reserved rows at Larcomar cinema. Each row has exactly ${perGroup} seats.`,
+      }),
+      question: (n1) => ({
+        es: `¿Cuántos asientos reservó el grupo de ${n1} en total?`,
+        en: `How many seats did ${n1}'s group reserve in total?`,
+      }),
+    },
+    g5: {
+      prompt: {
+        es: 'Reto multietapa en la heladería frente al mar de Larcomar.',
+        en: 'Multi-step quest at Larcomar oceanfront gelato shop.',
+      },
+      unit: { es: 'helados', en: 'gelatos' },
+      usedLabel: { es: 'Vendidos', en: 'Sold' },
+      story: (boxes, perBox, used) => ({
+        es: `Una heladería de Larcomar preparó ${boxes} bandejas con ${perBox} vasitos de helado cada una. Al atardecer vendió ${used} vasitos.`,
+        en: `A gelato shop at Larcomar prepared ${boxes} trays with ${perBox} gelato cups each. By sunset they sold ${used} cups.`,
+      }),
+      question: {
+        es: '¿Cuántos vasitos de helado quedaron disponibles?',
+        en: 'How many gelato cups were left?',
+      },
+    },
+  },
+  pentagonito: {
+    zoneId: 'pentagonito',
+    idPrefix: 'pen-paev',
+    codeTag: 'PENTAGONITO',
+    g2: {
+      prompt: {
+        es: 'Resuelve este reto deportivo en El Pentagonito de San Borja.',
+        en: 'Solve this sports quest at El Pentagonito in San Borja.',
+      },
+      unit: { es: 'ciclistas', en: 'cyclists' },
+      topLabel: { es: 'Total de ciclistas', en: 'Total cyclists' },
+      part1Label: { es: 'Mañana', en: 'Morning' },
+      part2Label: { es: 'Llegaron', en: 'Joined' },
+      story: (n1, start, added) => ({
+        es: `En la ciclovía de El Pentagonito, ${n1} vio ${start} ciclistas temprano y luego llegaron ${added} ciclistas más.`,
+        en: `On the El Pentagonito bike path, ${n1} saw ${start} cyclists early and then ${added} more cyclists arrived.`,
+      }),
+      question: (n1) => ({
+        es: `¿Cuántos ciclistas contó ${n1} en total?`,
+        en: `How many cyclists did ${n1} count in total?`,
+      }),
+    },
+    g3: {
+      prompt: {
+        es: 'Compara los saltos de soga en el parque El Pentagonito.',
+        en: 'Compare jump-rope counts at El Pentagonito park.',
+      },
+      unit: { es: 'saltos', en: 'jumps' },
+      story: (n1, n2, baseVal, diff) => ({
+        es: `Entrenando en El Pentagonito, ${n1} dio ${baseVal} saltos de soga. ${n2} dio ${diff} saltos más que ${n1}.`,
+        en: `Training at El Pentagonito, ${n1} did ${baseVal} rope jumps. ${n2} did ${diff} more jumps than ${n1}.`,
+      }),
+      question: (n2) => ({
+        es: `¿Cuántos saltos de soga dio ${n2}?`,
+        en: `How many rope jumps did ${n2} do?`,
+      }),
+    },
+    g4: {
+      prompt: {
+        es: 'Calcula los minutos de caminata en el circuito de El Pentagonito.',
+        en: 'Calculate walking minutes around El Pentagonito track.',
+      },
+      unit: { es: 'minutos', en: 'minutes' },
+      groupWord: { es: 'vueltas', en: 'laps' },
+      groupSingular: { es: 'Vuelta', en: 'Lap' },
+      story: (n1, groups, perGroup) => ({
+        es: `${n1} dio ${groups} vueltas trotando por El Pentagonito. En cada vuelta tardó exactamente ${perGroup} minutos.`,
+        en: `${n1} jogged ${groups} laps around El Pentagonito. Each lap took exactly ${perGroup} minutes.`,
+      }),
+      question: (n1) => ({
+        es: `¿Cuántos minutos trotaron en total con ${n1}?`,
+        en: `How many minutes did ${n1} jog in total?`,
+      }),
+    },
+    g5: {
+      prompt: {
+        es: 'Reto multietapa en la maratón escolar de El Pentagonito.',
+        en: 'Multi-step quest at El Pentagonito school fun-run.',
+      },
+      unit: { es: 'botellas', en: 'bottles' },
+      usedLabel: { es: 'Entregadas', en: 'Handed out' },
+      story: (boxes, perBox, used) => ({
+        es: `Para la carrera familiar en El Pentagonito trajeron ${boxes} paquetes con ${perBox} botellas de agua cada uno. Ya entregaron ${used} botellas.`,
+        en: `For the family run at El Pentagonito they brought ${boxes} packs with ${perBox} water bottles each. They already handed out ${used} bottles.`,
+      }),
+      question: {
+        es: '¿Cuántas botellas de agua quedan en el puesto de hidratación?',
+        en: 'How many water bottles remain at the hydration station?',
+      },
+    },
+  },
+  elpolo: {
+    zoneId: 'elpolo',
+    idPrefix: 'pol-paev',
+    codeTag: 'ELPOLO',
+    g2: {
+      prompt: {
+        es: 'Resuelve este reto en la librería del Centro Comercial El Polo.',
+        en: 'Solve this bookstore quest at Centro Comercial El Polo.',
+      },
+      unit: { es: 'stickers', en: 'stickers' },
+      topLabel: { es: 'Total de stickers', en: 'Total stickers' },
+      part1Label: { es: 'Tenía', en: 'Had' },
+      part2Label: { es: 'Compró', en: 'Bought' },
+      story: (n1, start, added) => ({
+        es: `${n1} tenía ${start} stickers y compró ${added} stickers más en la librería de El Polo.`,
+        en: `${n1} had ${start} stickers and bought ${added} more stickers at the El Polo bookstore.`,
+      }),
+      question: (n1) => ({
+        es: `¿Cuántos stickers tiene ${n1} ahora?`,
+        en: `How many stickers does ${n1} have now?`,
+      }),
+    },
+    g3: {
+      prompt: {
+        es: 'Compara los bloques de construcción en la juguetería de El Polo.',
+        en: 'Compare building blocks at the El Polo toy store.',
+      },
+      unit: { es: 'bloques', en: 'blocks' },
+      story: (n1, n2, baseVal, diff) => ({
+        es: `En la juguetería de El Polo, la caja de ${n1} trae ${baseVal} bloques. La caja de ${n2} trae ${diff} bloques más que la de ${n1}.`,
+        en: `At the El Polo toy store, ${n1}'s set has ${baseVal} blocks. ${n2}'s set has ${diff} more blocks than ${n1}'s.`,
+      }),
+      question: (n2) => ({
+        es: `¿Cuántos bloques trae la caja de ${n2}?`,
+        en: `How many blocks are in ${n2}'s set?`,
+      }),
+    },
+    g4: {
+      prompt: {
+        es: 'Calcula los cupcakes preparados en el café de El Polo.',
+        en: 'Calculate cupcakes baked at the El Polo café.',
+      },
+      unit: { es: 'cupcakes', en: 'cupcakes' },
+      groupWord: { es: 'cajas', en: 'boxes' },
+      groupSingular: { es: 'Caja', en: 'Box' },
+      story: (n1, groups, perGroup) => ({
+        es: `${n1} encargó ${groups} cajas de cupcakes en el Centro Comercial El Polo. Cada caja trae ${perGroup} cupcakes.`,
+        en: `${n1} ordered ${groups} boxes of cupcakes at Centro Comercial El Polo. Each box holds ${perGroup} cupcakes.`,
+      }),
+      question: (n1) => ({
+        es: `¿Cuántos cupcakes llevó ${n1} en total?`,
+        en: `How many cupcakes did ${n1} get in total?`,
+      }),
+    },
+    g5: {
+      prompt: {
+        es: 'Reto multietapa en la tienda creativa de El Polo.',
+        en: 'Multi-step quest at the creative shop in El Polo.',
+      },
+      unit: { es: 'cuentos', en: 'books' },
+      usedLabel: { es: 'Vendidos', en: 'Sold' },
+      story: (boxes, perBox, used) => ({
+        es: `Una librería del C.C. El Polo acomodó ${boxes} estantes con ${perBox} cuentos ilustrados en cada uno. En el fin de semana vendieron ${used} cuentos.`,
+        en: `A bookstore at C.C. El Polo stocked ${boxes} shelves with ${perBox} picture books each. Over the weekend they sold ${used} books.`,
+      }),
+      question: {
+        es: '¿Cuántos cuentos quedaron en los estantes?',
+        en: 'How many picture books remained on the shelves?',
+      },
+    },
+  },
+  inverso: {
+    zoneId: 'inverso',
+    idPrefix: 'inv-paev',
+    codeTag: 'INVERSO',
+    g2: {
+      prompt: {
+        es: 'Calcula los E-Tickets ganados en Inverso Sala Arcade.',
+        en: 'Calculate E-Tickets won at Inverso Arcade.',
+      },
+      unit: { es: 'E-Tickets', en: 'E-Tickets' },
+      topLabel: { es: 'Total de E-Tickets', en: 'Total E-Tickets' },
+      part1Label: { es: 'Básquet', en: 'Basketball' },
+      part2Label: { es: 'Simulador', en: 'Simulator' },
+      story: (n1, start, added) => ({
+        es: `En Inverso Sala Arcade, ${n1} ganó ${start} E-Tickets en la máquina de básquet y ${added} E-Tickets más en el simulador.`,
+        en: `At Inverso Arcade, ${n1} won ${start} E-Tickets on the basketball machine and ${added} more on the simulator.`,
+      }),
+      question: (n1) => ({
+        es: `¿Cuántos E-Tickets acumuló ${n1} en su tarjeta?`,
+        en: `How many E-Tickets did ${n1} collect on the arcade card?`,
+      }),
+    },
+    g3: {
+      prompt: {
+        es: 'Compara los E-Tickets ganados en el torneo de Inverso.',
+        en: 'Compare E-Tickets won at the Inverso tournament.',
+      },
+      unit: { es: 'E-Tickets', en: 'E-Tickets' },
+      story: (n1, n2, baseVal, diff) => ({
+        es: `En Inverso Sala Arcade, ${n1} acumuló ${baseVal} E-Tickets. ${n2} ganó ${diff} E-Tickets más que ${n1}.`,
+        en: `At Inverso Arcade, ${n1} earned ${baseVal} E-Tickets. ${n2} won ${diff} more E-Tickets than ${n1}.`,
+      }),
+      question: (n2) => ({
+        es: `¿Cuántos E-Tickets ganó ${n2}?`,
+        en: `How many E-Tickets did ${n2} win?`,
+      }),
+    },
+    g4: {
+      prompt: {
+        es: 'Calcula los E-Tickets ganados en varias partidas de Inverso.',
+        en: 'Calculate E-Tickets earned across rounds at Inverso.',
+      },
+      unit: { es: 'E-Tickets', en: 'E-Tickets' },
+      groupWord: { es: 'partidas', en: 'rounds' },
+      groupSingular: { es: 'Partida', en: 'Round' },
+      story: (n1, groups, perGroup) => ({
+        es: `${n1} jugó ${groups} partidas seguidas en los juegos de destreza de Inverso. En cada partida ganó exactamente ${perGroup} E-Tickets.`,
+        en: `${n1} played ${groups} rounds in a row on Inverso skill games. Each round awarded exactly ${perGroup} E-Tickets.`,
+      }),
+      question: (n1) => ({
+        es: `¿Cuántos E-Tickets sumó ${n1} en total?`,
+        en: `How many E-Tickets did ${n1} score in total?`,
+      }),
+    },
+    g5: {
+      prompt: {
+        es: 'Reto multietapa de canje de premios en Inverso Sala Arcade.',
+        en: 'Multi-step prize redemption quest at Inverso Arcade.',
+      },
+      unit: { es: 'E-Tickets', en: 'E-Tickets' },
+      usedLabel: { es: 'Canjeados', en: 'Redeemed' },
+      story: (boxes, perBox, used) => ({
+        es: `Un equipo ganó ${boxes} bonos de ${perBox} E-Tickets cada uno en Inverso. Luego canjearon ${used} E-Tickets por un peluche neón.`,
+        en: `A team won ${boxes} bonuses of ${perBox} E-Tickets each at Inverso. Then they redeemed ${used} E-Tickets for a neon plushie.`,
+      }),
+      question: {
+        es: '¿Cuántos E-Tickets quedaron en la tarjeta?',
+        en: 'How many E-Tickets remained on the card?',
+      },
+    },
+  },
+  funjungle: {
+    zoneId: 'funjungle',
+    idPrefix: 'fj-paev',
+    codeTag: 'FUNJUNGLE',
+    g2: {
+      prompt: {
+        es: 'Resuelve este reto de saltos en el Inflata Park de Fun Jungle.',
+        en: 'Solve this jumping quest at Fun Jungle Inflata Park.',
+      },
+      unit: { es: 'saltos', en: 'jumps' },
+      topLabel: { es: 'Total de saltos', en: 'Total jumps' },
+      part1Label: { es: 'Zona 1', en: 'Zone 1' },
+      part2Label: { es: 'Zona 2', en: 'Zone 2' },
+      story: (n1, start, added) => ({
+        es: `En los inflables gigantes de Fun Jungle, ${n1} dio ${start} saltos en el circuito verde y ${added} saltos más en el tobogán gigante.`,
+        en: `At Fun Jungle's giant inflatables, ${n1} did ${start} jumps on the green course and ${added} more on the giant slide.`,
+      }),
+      question: (n1) => ({
+        es: `¿Cuántos saltos hizo ${n1} en total?`,
+        en: `How many jumps did ${n1} do in total?`,
+      }),
+    },
+    g3: {
+      prompt: {
+        es: 'Compara los obstáculos superados en Fun Jungle.',
+        en: 'Compare obstacles cleared at Fun Jungle.',
+      },
+      unit: { es: 'obstáculos', en: 'obstacles' },
+      story: (n1, n2, baseVal, diff) => ({
+        es: `En el circuito de Fun Jungle, ${n1} superó ${baseVal} obstáculos inflables. ${n2} superó ${diff} obstáculos más que ${n1}.`,
+        en: `On the Fun Jungle course, ${n1} cleared ${baseVal} inflatable obstacles. ${n2} cleared ${diff} more than ${n1}.`,
+      }),
+      question: (n2) => ({
+        es: `¿Cuántos obstáculos superó ${n2}?`,
+        en: `How many obstacles did ${n2} clear?`,
+      }),
+    },
+    g4: {
+      prompt: {
+        es: 'Calcula los pares de medias antideslizantes en Fun Jungle.',
+        en: 'Calculate anti-slip jump socks at Fun Jungle.',
+      },
+      unit: { es: 'pares', en: 'pairs' },
+      groupWord: { es: 'cajas', en: 'boxes' },
+      groupSingular: { es: 'Caja', en: 'Box' },
+      story: (n1, groups, perGroup) => ({
+        es: `Antes de entrar al Inflata Park de Fun Jungle, ${n1} vio ${groups} cajas con ${perGroup} pares de medias antideslizantes en cada caja.`,
+        en: `Before entering Fun Jungle Inflata Park, ${n1} saw ${groups} boxes with ${perGroup} pairs of grip socks in each box.`,
+      }),
+      question: () => ({
+        es: '¿Cuántos pares de medias antideslizantes hay en total?',
+        en: 'How many pairs of anti-slip socks are there in total?',
+      }),
+    },
+    g5: {
+      prompt: {
+        es: 'Reto multietapa en la fiesta de cumpleaños de Fun Jungle.',
+        en: 'Multi-step birthday party quest at Fun Jungle.',
+      },
+      unit: { es: 'brazaletes', en: 'wristbands' },
+      usedLabel: { es: 'Usados', en: 'Used' },
+      story: (boxes, perBox, used) => ({
+        es: `En la recepción de Fun Jungle prepararon ${boxes} paquetes con ${perBox} brazaletes Funtastic cada uno. En el turno de la tarde entregaron ${used} brazaletes.`,
+        en: `At Fun Jungle check-in they prepared ${boxes} packs with ${perBox} Funtastic wristbands each. During the afternoon session they handed out ${used} wristbands.`,
+      }),
+      question: {
+        es: '¿Cuántos brazaletes quedaron para el siguiente turno?',
+        en: 'How many wristbands remained for the next session?',
+      },
+    },
+  },
+  eureka: {
+    zoneId: 'eureka',
+    idPrefix: 'eur-paev',
+    codeTag: 'EUREKA',
+    g2: {
+      prompt: {
+        es: 'Resuelve este reto en la Xtreme Arena de Eureka Park.',
+        en: 'Solve this Xtreme Arena quest at Eureka Park.',
+      },
+      unit: { es: 'estrellas', en: 'stars' },
+      topLabel: { es: 'Total de estrellas', en: 'Total stars' },
+      part1Label: { es: 'Big Jump', en: 'Big Jump' },
+      part2Label: { es: 'VR Ride', en: 'VR Ride' },
+      story: (n1, start, added) => ({
+        es: `En Eureka Park, ${n1} ganó ${start} estrellas en Big Jump y ${added} estrellas más en el simulador VR Space Ride.`,
+        en: `At Eureka Park, ${n1} earned ${start} stars at Big Jump and ${added} more stars on VR Space Ride.`,
+      }),
+      question: (n1) => ({
+        es: `¿Cuántas estrellas reunió ${n1} en total?`,
+        en: `How many stars did ${n1} collect in total?`,
+      }),
+    },
+    g3: {
+      prompt: {
+        es: 'Compara los puntos del hockey aéreo en Eureka Park.',
+        en: 'Compare air hockey scores at Eureka Park.',
+      },
+      unit: { es: 'puntos', en: 'points' },
+      story: (n1, n2, baseVal, diff) => ({
+        es: `En la zona de juegos de Eureka Park, ${n1} sumó ${baseVal} puntos. ${n2} sumó ${diff} puntos más que ${n1}.`,
+        en: `In the Eureka Park game zone, ${n1} scored ${baseVal} points. ${n2} scored ${diff} more points than ${n1}.`,
+      }),
+      question: (n2) => ({
+        es: `¿Cuántos puntos sumó ${n2}?`,
+        en: `How many points did ${n2} score?`,
+      }),
+    },
+    g4: {
+      prompt: {
+        es: 'Calcula los participantes en los carritos chocones de Eureka Park.',
+        en: 'Calculate bumper car riders at Eureka Park.',
+      },
+      unit: { es: 'jugadores', en: 'riders' },
+      groupWord: { es: 'tandas', en: 'rounds' },
+      groupSingular: { es: 'Tanda', en: 'Round' },
+      story: (n1, groups, perGroup) => ({
+        es: `${n1} observó ${groups} tandas seguidas de carritos chocones en Eureka Park. En cada tanda subieron ${perGroup} jugadores.`,
+        en: `${n1} watched ${groups} consecutive bumper-car rounds at Eureka Park. Each round had ${perGroup} riders.`,
+      }),
+      question: () => ({
+        es: '¿Cuántos jugadores subieron a los carritos en total?',
+        en: 'How many riders went on the bumper cars in total?',
+      }),
+    },
+    g5: {
+      prompt: {
+        es: 'Reto multietapa en la palestra y VR de Eureka Park.',
+        en: 'Multi-step climbing & VR quest at Eureka Park.',
+      },
+      unit: { es: 'pases', en: 'passes' },
+      usedLabel: { es: 'Canjeados', en: 'Used' },
+      story: (boxes, perBox, used) => ({
+        es: `En Eureka Park habilitaron ${boxes} bloques con ${perBox} cupos de VR Space Ride cada uno. Ya se reservaron ${used} cupos.`,
+        en: `At Eureka Park they opened ${boxes} time slots with ${perBox} VR Space Ride spots each. ${used} spots have already been booked.`,
+      }),
+      question: {
+        es: '¿Cuántos cupos de VR Space Ride siguen libres?',
+        en: 'How many VR Space Ride spots are still open?',
+      },
+    },
+  },
+};
+
+function generateThemedLimaPaevChallenge(
+  zoneKey: keyof typeof NEW_ZONE_PAEV_COPY,
+  grade: Grade,
+  difficulty: 1 | 2 | 3,
+  indexInMission: number,
+  rng: Rng = Math.random,
+  forcedInteraction?: PaevChallenge['interactionMode']
+): PaevChallenge {
+  const cfg = NEW_ZONE_PAEV_COPY[zoneKey];
+  const kidNames = shuffle(['Mateo', 'Sofía', 'Camila', 'Diego', 'Valentina', 'Lucas', 'Renata', 'Thiago'], rng);
+  const n1 = kidNames[0];
+  const n2 = kidNames[1];
+  const modeCycle: Array<PaevChallenge['interactionMode']> = [
+    'bar_builder',
+    'equation_builder',
+    'keypad',
+    'bar_builder',
+  ];
+  const chosenMode = forcedInteraction || modeCycle[indexInMission % modeCycle.length];
+
+  if (grade === 2) {
+    const start = randInt(15, 45, rng);
+    const added = randInt(9, 26, rng);
+    const ans = start + added;
+    const base: PaevChallenge = {
+      id: nextId(cfg.idPrefix),
+      grade,
+      zoneId: cfg.zoneId,
+      engine: 'paev',
+      difficulty,
+      paevCategory: 'cambio',
+      capacity: 'traduce',
+      umcFocus: 'paev',
+      mineduCode: `C3-2G-PAEV-${cfg.codeTag}`,
+      prompt: cfg.g2.prompt,
+      story: cfg.g2.story(n1, start, added),
+      question: cfg.g2.question(n1),
+      correctAnswer: ans,
+      unit: cfg.g2.unit,
+      operationLabel: `${start} + ${added} = ${ans}`,
+      options: makeUniqueOptions(ans, [Math.abs(start - added), ans + 10, Math.max(2, ans - 2)], rng),
+      barModel: {
+        type: 'part_whole',
+        topLabel: cfg.g2.topLabel,
+        topValue: '?',
+        parts: [
+          { label: cfg.g2.part1Label, value: String(start), color: 'sky' },
+          { label: cfg.g2.part2Label, value: `+${added}`, color: 'emerald' },
+        ],
+      },
+      hint1: {
+        es: `Junta ambas cantidades sumando ${start} + ${added}.`,
+        en: `Combine both amounts by adding ${start} + ${added}.`,
+      },
+      hint2: {
+        es: `Suma las dos partes: ${start} y ${added}.`,
+        en: `Add both parts: ${start} and ${added}.`,
+      },
+      explanation: {
+        es: `¡Genial! ${start} + ${added} = ${ans} ${cfg.g2.unit.es}.`,
+        en: `Awesome! ${start} + ${added} = ${ans} ${cfg.g2.unit.en}.`,
+      },
+    };
+    return attachPaevInteraction(
+      base,
+      chosenMode,
+      {
+        left: start,
+        operator: '+',
+        right: added,
+        commutative: true,
+        numberChoices: [start, added, makeUniqueDistractor([start, added], [Math.abs(start - added), start + 10])],
+        operatorChoices: makeOperatorChoices(grade),
+      },
+      rng
+    );
+  }
+
+  if (grade === 3) {
+    const baseVal = randInt(24, 58, rng);
+    const diff = randInt(12, 29, rng);
+    const ans = baseVal + diff;
+    const base: PaevChallenge = {
+      id: nextId(cfg.idPrefix),
+      grade,
+      zoneId: cfg.zoneId,
+      engine: 'paev',
+      difficulty,
+      paevCategory: 'comparacion',
+      capacity: 'traduce',
+      umcFocus: 'paev',
+      mineduCode: `C4-3G-PAEV-${cfg.codeTag}`,
+      prompt: cfg.g3.prompt,
+      story: cfg.g3.story(n1, n2, baseVal, diff),
+      question: cfg.g3.question(n2),
+      correctAnswer: ans,
+      unit: cfg.g3.unit,
+      operationLabel: `${baseVal} + ${diff} = ${ans}`,
+      options: makeUniqueOptions(ans, [Math.max(2, baseVal - diff), ans + 10, Math.max(2, ans - 4)], rng),
+      barModel: {
+        type: 'comparison',
+        topLabel: { es: `Total de ${n2}`, en: `${n2}'s total` },
+        topValue: '?',
+        parts: [
+          { label: { es: n1, en: n1 }, value: String(baseVal), color: 'sky' },
+          { label: { es: 'Más', en: 'More' }, value: `+${diff}`, color: 'amber' },
+        ],
+      },
+      hint1: {
+        es: `${n2} tiene MÁS que ${n1}, así que suma ${baseVal} + ${diff}.`,
+        en: `${n2} has MORE than ${n1}, so add ${baseVal} + ${diff}.`,
+      },
+      hint2: {
+        es: `Calcula ${baseVal} + ${diff} = ${ans}.`,
+        en: `Calculate ${baseVal} + ${diff} = ${ans}.`,
+      },
+      explanation: {
+        es: `¡Perfecto! ${baseVal} + ${diff} = ${ans} ${cfg.g3.unit.es}.`,
+        en: `Perfect! ${baseVal} + ${diff} = ${ans} ${cfg.g3.unit.en}.`,
+      },
+    };
+    return attachPaevInteraction(
+      base,
+      chosenMode,
+      {
+        left: baseVal,
+        operator: '+',
+        right: diff,
+        commutative: true,
+        numberChoices: [baseVal, diff, makeUniqueDistractor([baseVal, diff], [Math.abs(baseVal - diff), baseVal + 10])],
+        operatorChoices: makeOperatorChoices(grade),
+      },
+      rng
+    );
+  }
+
+  if (grade === 4) {
+    const groups = randInt(4, 8, rng);
+    const perGroup = randInt(6, 12, rng);
+    const ans = groups * perGroup;
+    const base: PaevChallenge = {
+      id: nextId(cfg.idPrefix),
+      grade,
+      zoneId: cfg.zoneId,
+      engine: 'paev',
+      difficulty,
+      paevCategory: 'multiplicativo',
+      capacity: 'estrategias',
+      umcFocus: 'paev',
+      mineduCode: `C4-4G-PAEV-${cfg.codeTag}`,
+      prompt: cfg.g4.prompt,
+      story: cfg.g4.story(n1, groups, perGroup),
+      question: cfg.g4.question(n1),
+      correctAnswer: ans,
+      unit: cfg.g4.unit,
+      operationLabel: `${groups} × ${perGroup} = ${ans}`,
+      options: makeUniqueOptions(ans, [groups + perGroup, ans + perGroup, Math.max(4, ans - perGroup)], rng),
+      barModel: {
+        type: 'equal_groups',
+        topLabel: {
+          es: `${groups} ${cfg.g4.groupWord.es} iguales`,
+          en: `${groups} equal ${cfg.g4.groupWord.en}`,
+        },
+        topValue: '?',
+        parts: Array.from({ length: Math.min(groups, 5) }, (_, idx) => ({
+          label:
+            idx === 4 && groups > 5
+              ? { es: `×${groups - 4} más`, en: `×${groups - 4} more` }
+              : { es: `${cfg.g4.groupSingular.es} ${idx + 1}`, en: `${cfg.g4.groupSingular.en} ${idx + 1}` },
+          value: String(perGroup),
+          color: idx % 2 === 0 ? ('sky' as const) : ('emerald' as const),
+        })),
+      },
+      hint1: {
+        es: `Hay ${groups} grupos iguales de ${perGroup}: multiplica ${groups} × ${perGroup}.`,
+        en: `There are ${groups} equal groups of ${perGroup}: multiply ${groups} × ${perGroup}.`,
+      },
+      hint2: {
+        es: `Multiplica ${groups} × ${perGroup} para hallar el total.`,
+        en: `Multiply ${groups} × ${perGroup} to find the total.`,
+      },
+      explanation: {
+        es: `¡Excelente! ${groups} × ${perGroup} = ${ans} ${cfg.g4.unit.es}.`,
+        en: `Excellent! ${groups} × ${perGroup} = ${ans} ${cfg.g4.unit.en}.`,
+      },
+    };
+    return attachPaevInteraction(
+      base,
+      chosenMode === 'bar_builder' ? 'equation_builder' : chosenMode,
+      {
+        left: groups,
+        operator: '×',
+        right: perGroup,
+        commutative: true,
+        numberChoices: [groups, perGroup, groups + perGroup],
+        operatorChoices: makeOperatorChoices(grade),
+      },
+      rng
+    );
+  }
+
+  // Grade 5: 2-step multiplicative + subtraction quest
+  const boxes = randInt(5, 9, rng);
+  const perBox = randInt(8, 14, rng);
+  const used = randInt(12, 24, rng);
+  const total = boxes * perBox;
+  const ans = total - used;
+  const base: PaevChallenge = {
+    id: nextId(cfg.idPrefix),
+    grade,
+    zoneId: cfg.zoneId,
+    engine: 'paev',
+    difficulty,
+    paevCategory: 'multiplicativo',
+    capacity: 'estrategias',
+    umcFocus: 'paev',
+    mineduCode: `C5-5G-PAEV-${cfg.codeTag}`,
+    prompt: cfg.g5.prompt,
+    story: cfg.g5.story(boxes, perBox, used),
+    question: cfg.g5.question,
+    correctAnswer: ans,
+    unit: cfg.g5.unit,
+    operationLabel: `(${boxes} × ${perBox}) − ${used} = ${ans}`,
+    options: makeUniqueOptions(ans, [total, total + used, Math.max(2, ans - perBox)], rng),
+    barModel: {
+      type: 'part_whole',
+      topLabel: { es: `Total (${boxes} × ${perBox})`, en: `Total (${boxes} × ${perBox})` },
+      topValue: String(total),
+      parts: [
+        { label: cfg.g5.usedLabel, value: String(used), color: 'rose' },
+        { label: { es: 'Quedan', en: 'Left' }, value: '?', isUnknown: true, color: 'emerald' },
+      ],
+    },
+    hint1: {
+      es: `Paso 1: calcula el total inicial con ${boxes} × ${perBox} = ${total}.`,
+      en: `Step 1: find the starting total with ${boxes} × ${perBox} = ${total}.`,
+    },
+    hint2: {
+      es: `Paso 2: resta ${used} al total (${total}).`,
+      en: `Step 2: subtract ${used} from the total (${total}).`,
+    },
+    explanation: {
+      es: `¡Gran estrategia! ${boxes} × ${perBox} = ${total}, y ${total} − ${used} = ${ans} ${cfg.g5.unit.es}.`,
+      en: `Great strategy! ${boxes} × ${perBox} = ${total}, and ${total} − ${used} = ${ans} ${cfg.g5.unit.en}.`,
+    },
+  };
+  return attachPaevInteraction(
+    base,
+    chosenMode === 'equation_builder' ? 'bar_builder' : chosenMode,
+    undefined,
+    rng
+  );
+}
+
+function adaptChallengeToZone(
+  challenge: MathChallenge,
+  zoneId: ZoneId,
+  prefixEs: string,
+  prefixEn: string
+): MathChallenge {
+  return {
+    ...challenge,
+    id: nextId(zoneId.slice(0, 3)),
+    zoneId,
+    prompt: {
+      es: `${prefixEs}: ${challenge.prompt.es}`,
+      en: `${prefixEn}: ${challenge.prompt.en}`,
+    },
+  };
+}
+
+export function generateLarcomarChallenge(
+  grade: Grade,
+  difficulty: 1 | 2 | 3,
+  indexInMission: number,
+  rng: Rng = Math.random
+): MathChallenge {
+  const slot = indexInMission % 10;
+  if (slot === 0) return generateBodegaChallenge(grade, difficulty, indexInMission, rng, LARCOMAR_THEME, 'pay_exact');
+  if (slot === 1) return generateBodegaChallenge(grade, difficulty, indexInMission, rng, LARCOMAR_THEME, 'give_change');
+  if (slot === 2) return generateBodegaChallenge(grade, difficulty, indexInMission, rng, LARCOMAR_THEME, 'cart_budget');
+  if (slot === 3) return generateBodegaChallenge(grade, difficulty, indexInMission, rng, LARCOMAR_THEME, 'price_sort');
+  if (slot === 4) return generateThemedLimaPaevChallenge('larcomar', grade, difficulty, indexInMission, rng, 'bar_builder');
+  if (slot === 5) return generateThemedLimaPaevChallenge('larcomar', grade, difficulty, indexInMission, rng, 'equation_builder');
+  if (slot === 6) return generateThemedLimaPaevChallenge('larcomar', grade, difficulty, indexInMission, rng, 'keypad');
+  if (slot === 7) return generateMatificLabChallenge('larcomar', grade, difficulty, 'balance_scale', rng);
+  if (slot === 8) return generateMatificLabChallenge('larcomar', grade, difficulty, 'number_line', rng);
+  return generateMatificLabChallenge('larcomar', grade, difficulty, 'bucket_sort', rng);
+}
+
+export function generatePentagonitoChallenge(
+  grade: Grade,
+  difficulty: 1 | 2 | 3,
+  indexInMission: number,
+  rng: Rng = Math.random
+): MathChallenge {
+  const slot = indexInMission % 10;
+  if (slot === 0) {
+    return adaptChallengeToZone(
+      generateBase10Challenge(grade, difficulty, indexInMission, rng, 'build'),
+      'pentagonito',
+      'En El Pentagonito',
+      'At El Pentagonito'
+    );
+  }
+  if (slot === 1) {
+    return adaptChallengeToZone(
+      generateBase10Challenge(grade, difficulty, indexInMission, rng, 'decompose_cards'),
+      'pentagonito',
+      'Circuito El Pentagonito',
+      'El Pentagonito Track'
+    );
+  }
+  if (slot === 2) {
+    return adaptChallengeToZone(
+      generateBase10Challenge(grade, difficulty, indexInMission, rng, 'regroup_add'),
+      'pentagonito',
+      'Reto deportivo en El Pentagonito',
+      'Sports quest at El Pentagonito'
+    );
+  }
+  if (slot === 3) return generateThemedLimaPaevChallenge('pentagonito', grade, difficulty, indexInMission, rng, 'bar_builder');
+  if (slot === 4) return generateThemedLimaPaevChallenge('pentagonito', grade, difficulty, indexInMission, rng, 'equation_builder');
+  if (slot === 5) return generateBodegaChallenge(grade, difficulty, indexInMission, rng, PENTAGONITO_THEME, 'pay_exact');
+  if (slot === 6) return generateMatificLabChallenge('pentagonito', grade, difficulty, 'number_line', rng);
+  if (slot === 7) return generateMatificLabChallenge('pentagonito', grade, difficulty, 'balance_scale', rng);
+  if (slot === 8) return generateMatificLabChallenge('pentagonito', grade, difficulty, 'bucket_sort', rng);
+  return generateMatificLabChallenge('pentagonito', grade, difficulty, 'number_line', rng);
+}
+
+export function generateElPoloChallenge(
+  grade: Grade,
+  difficulty: 1 | 2 | 3,
+  indexInMission: number,
+  rng: Rng = Math.random
+): MathChallenge {
+  const slot = indexInMission % 10;
+  if (slot === 0) return generateBodegaChallenge(grade, difficulty, indexInMission, rng, ELPOLO_THEME, 'pay_exact');
+  if (slot === 1) return generateBodegaChallenge(grade, difficulty, indexInMission, rng, ELPOLO_THEME, 'give_change');
+  if (slot === 2) return generateBodegaChallenge(grade, difficulty, indexInMission, rng, ELPOLO_THEME, 'cart_budget');
+  if (slot === 3) return generateBodegaChallenge(grade, difficulty, indexInMission, rng, ELPOLO_THEME, 'price_sort');
+  if (slot === 4) {
+    return adaptChallengeToZone(
+      generateFractionMentalChallenge(
+        grade,
+        difficulty,
+        indexInMission,
+        rng,
+        grade <= 3 ? 'array_builder' : 'fraction_build'
+      ),
+      'elpolo',
+      'En el C.C. El Polo',
+      'At C.C. El Polo'
+    );
+  }
+  if (slot === 5) {
+    return adaptChallengeToZone(
+      generateFractionMentalChallenge(
+        grade,
+        difficulty,
+        indexInMission,
+        rng,
+        grade <= 3 ? 'equal_sharing' : 'fraction_compare'
+      ),
+      'elpolo',
+      'En el C.C. El Polo',
+      'At C.C. El Polo'
+    );
+  }
+  if (slot === 6) return generateThemedLimaPaevChallenge('elpolo', grade, difficulty, indexInMission, rng, 'bar_builder');
+  if (slot === 7) return generateMatificLabChallenge('elpolo', grade, difficulty, 'balance_scale', rng);
+  if (slot === 8) return generateMatificLabChallenge('elpolo', grade, difficulty, 'number_line', rng);
+  return generateMatificLabChallenge('elpolo', grade, difficulty, 'bucket_sort', rng);
+}
+
+export function generateInversoChallenge(
+  grade: Grade,
+  difficulty: 1 | 2 | 3,
+  indexInMission: number,
+  rng: Rng = Math.random
+): MathChallenge {
+  const slot = indexInMission % 10;
+  if (slot === 0) return generateThemedLimaPaevChallenge('inverso', grade, difficulty, indexInMission, rng, 'bar_builder');
+  if (slot === 1) return generateThemedLimaPaevChallenge('inverso', grade, difficulty, indexInMission, rng, 'equation_builder');
+  if (slot === 2) return generateThemedLimaPaevChallenge('inverso', grade, difficulty, indexInMission, rng, 'keypad');
+  if (slot === 3) return generateBodegaChallenge(grade, difficulty, indexInMission, rng, INVERSO_THEME, 'pay_exact');
+  if (slot === 4) return generateBodegaChallenge(grade, difficulty, indexInMission, rng, INVERSO_THEME, 'give_change');
+  if (slot === 5) return generateBodegaChallenge(grade, difficulty, indexInMission, rng, INVERSO_THEME, 'cart_budget');
+  if (slot === 6) {
+    return adaptChallengeToZone(
+      generateFractionMentalChallenge(
+        grade,
+        difficulty,
+        indexInMission,
+        rng,
+        grade <= 3 ? 'array_builder' : 'fraction_build'
+      ),
+      'inverso',
+      'En Inverso Sala Arcade',
+      'At Inverso Arcade'
+    );
+  }
+  if (slot === 7) return generateMatificLabChallenge('inverso', grade, difficulty, 'balance_scale', rng);
+  if (slot === 8) return generateMatificLabChallenge('inverso', grade, difficulty, 'number_line', rng);
+  return generateMatificLabChallenge('inverso', grade, difficulty, 'bucket_sort', rng);
+}
+
+export function generateFunJungleChallenge(
+  grade: Grade,
+  difficulty: 1 | 2 | 3,
+  indexInMission: number,
+  rng: Rng = Math.random
+): MathChallenge {
+  const slot = indexInMission % 10;
+  if (slot === 0) {
+    return adaptChallengeToZone(
+      generateFractionMentalChallenge(
+        grade,
+        difficulty,
+        indexInMission,
+        rng,
+        grade <= 3 ? 'array_builder' : 'fraction_build'
+      ),
+      'funjungle',
+      'En Fun Jungle',
+      'At Fun Jungle'
+    );
+  }
+  if (slot === 1) {
+    return adaptChallengeToZone(
+      generateFractionMentalChallenge(
+        grade,
+        difficulty,
+        indexInMission,
+        rng,
+        grade <= 3 ? 'equal_sharing' : 'fraction_compare'
+      ),
+      'funjungle',
+      'En Fun Jungle',
+      'At Fun Jungle'
+    );
+  }
+  if (slot === 2) {
+    return adaptChallengeToZone(
+      generateFractionMentalChallenge(
+        grade,
+        difficulty,
+        indexInMission,
+        rng,
+        grade <= 3 ? 'array_builder' : 'fraction_build'
+      ),
+      'funjungle',
+      'Inflata Park Fun Jungle',
+      'Fun Jungle Inflata Park'
+    );
+  }
+  if (slot === 3) return generateThemedLimaPaevChallenge('funjungle', grade, difficulty, indexInMission, rng, 'bar_builder');
+  if (slot === 4) return generateThemedLimaPaevChallenge('funjungle', grade, difficulty, indexInMission, rng, 'equation_builder');
+  if (slot === 5) return generateBodegaChallenge(grade, difficulty, indexInMission, rng, FUNJUNGLE_THEME, 'pay_exact');
+  if (slot === 6) return generateBodegaChallenge(grade, difficulty, indexInMission, rng, FUNJUNGLE_THEME, 'give_change');
+  if (slot === 7) return generateMatificLabChallenge('funjungle', grade, difficulty, 'number_line', rng);
+  if (slot === 8) return generateMatificLabChallenge('funjungle', grade, difficulty, 'balance_scale', rng);
+  return generateMatificLabChallenge('funjungle', grade, difficulty, 'bucket_sort', rng);
+}
+
+export function generateEurekaChallenge(
+  grade: Grade,
+  difficulty: 1 | 2 | 3,
+  indexInMission: number,
+  rng: Rng = Math.random
+): MathChallenge {
+  const slot = indexInMission % 10;
+  if (slot === 0) return generateMatificLabChallenge('eureka', grade, difficulty, 'number_line', rng);
+  if (slot === 1) return generateMatificLabChallenge('eureka', grade, difficulty, 'balance_scale', rng);
+  if (slot === 2) return generateMatificLabChallenge('eureka', grade, difficulty, 'bucket_sort', rng);
+  if (slot === 3) return generateThemedLimaPaevChallenge('eureka', grade, difficulty, indexInMission, rng, 'bar_builder');
+  if (slot === 4) return generateThemedLimaPaevChallenge('eureka', grade, difficulty, indexInMission, rng, 'equation_builder');
+  if (slot === 5) return generateBodegaChallenge(grade, difficulty, indexInMission, rng, EUREKA_THEME, 'pay_exact');
+  if (slot === 6) return generateBodegaChallenge(grade, difficulty, indexInMission, rng, EUREKA_THEME, 'cart_budget');
+  if (slot === 7) {
+    return adaptChallengeToZone(
+      generateBase10Challenge(grade, difficulty, indexInMission, rng, 'decompose_cards'),
+      'eureka',
+      'Tablero Eureka Park',
+      'Eureka Park Scoreboard'
+    );
+  }
+  if (slot === 8) {
+    return adaptChallengeToZone(
+      generateBase10Challenge(grade, difficulty, indexInMission, rng, 'regroup_sub'),
+      'eureka',
+      'Reto Xtreme Arena (Eureka Park)',
+      'Xtreme Arena Quest (Eureka Park)'
+    );
+  }
+  return generateMatificLabChallenge('eureka', grade, difficulty, 'balance_scale', rng);
+}
+
 function generateArenalesPaevChallenge(
   grade: Grade,
   difficulty: 1 | 2 | 3,
@@ -3798,7 +4886,31 @@ function generateZoneSlotChallenge(
     return generateArenalesChallenge(grade, difficulty, slotIndex, rng);
   }
 
-  return generateJockeyChallenge(grade, difficulty, slotIndex, rng);
+  if (zoneId === 'jockey') {
+    return generateJockeyChallenge(grade, difficulty, slotIndex, rng);
+  }
+
+  if (zoneId === 'larcomar') {
+    return generateLarcomarChallenge(grade, difficulty, slotIndex, rng);
+  }
+
+  if (zoneId === 'pentagonito') {
+    return generatePentagonitoChallenge(grade, difficulty, slotIndex, rng);
+  }
+
+  if (zoneId === 'elpolo') {
+    return generateElPoloChallenge(grade, difficulty, slotIndex, rng);
+  }
+
+  if (zoneId === 'inverso') {
+    return generateInversoChallenge(grade, difficulty, slotIndex, rng);
+  }
+
+  if (zoneId === 'funjungle') {
+    return generateFunJungleChallenge(grade, difficulty, slotIndex, rng);
+  }
+
+  return generateEurekaChallenge(grade, difficulty, slotIndex, rng);
 }
 
 function challengeSignature(ch: MathChallenge): string {
@@ -3814,7 +4926,8 @@ export function generateMission(
   grade: Grade,
   difficulty: 1 | 2 | 3 = 1,
   count = DEFAULT_MISSION_LENGTH,
-  rng: Rng = Math.random
+  rng: Rng = Math.random,
+  now: Date = new Date()
 ): MathChallenge[] {
   const safeCount = Math.max(DEFAULT_MISSION_LENGTH, count);
   const seen = new Set<string>();
@@ -3834,7 +4947,25 @@ export function generateMission(
   }
 
   // Fisher-Yates shuffle for genuine randomized order every playthrough
-  return shuffle(list, rng);
+  const shuffled = shuffle(list, rng);
+
+  // Durante la temporada "Elf on the Shelf" (1 al 24 de diciembre), el Duende Travieso
+  // deja notas mágicas en 3 retos aleatorios de la misión.
+  if (isElfSeasonActive(now)) {
+    const elfIndices = shuffle(
+      shuffled.map((_, idx) => idx),
+      rng
+    ).slice(0, Math.min(3, shuffled.length));
+    const notes = shuffle(ELF_CHALLENGE_NOTES, rng);
+    elfIndices.forEach((targetIdx, noteIdx) => {
+      shuffled[targetIdx] = {
+        ...shuffled[targetIdx],
+        elfNote: notes[noteIdx % notes.length],
+      };
+    });
+  }
+
+  return shuffled;
 }
 
 export interface PlacementQuestion {
