@@ -354,7 +354,8 @@ export function applyMissionResult(
   profile: StudentProfile,
   zoneId: ZoneId,
   newAttempts: AttemptRecord[],
-  language: Language
+  language: Language,
+  finalAdaptiveLevel?: 1 | 2 | 3
 ): { updated: StudentProfile; stars: 1 | 2 | 3; earnedIntis: number; newBadges: string[] } {
   const total = Math.max(1, newAttempts.length);
   const firstTryCount = newAttempts.filter((a) => a.correctOnFirstTry).length;
@@ -377,10 +378,12 @@ export function applyMissionResult(
     nextStreak = profile.streak + 1;
   }
 
-  // Dificultad adaptativa proporcional por zona
+  // Dificultad adaptativa proporcional por zona (usa el nivel en tiempo real si la misión lo reporta)
   const currentDiff = profile.adaptiveLevel[zoneId] || 1;
   let nextDiff: 1 | 2 | 3 = currentDiff;
-  if (firstTryRatio >= 0.8 && currentDiff < 3) {
+  if (finalAdaptiveLevel === 1 || finalAdaptiveLevel === 2 || finalAdaptiveLevel === 3) {
+    nextDiff = finalAdaptiveLevel;
+  } else if (firstTryRatio >= 0.8 && currentDiff < 3) {
     nextDiff = (currentDiff + 1) as 1 | 2 | 3;
   } else if (firstTryRatio <= 0.25 && currentDiff > 1) {
     nextDiff = (currentDiff - 1) as 1 | 2 | 3;

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, CheckCircle2, Coins, Lightbulb, RefreshCw, RotateCcw, Sparkles, Star, Volume2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Coins, Lightbulb, RefreshCw, RotateCcw, Sparkles, Star, TrendingDown, TrendingUp, Volume2 } from 'lucide-react';
 import type {
   AttemptRecord,
   CompanionId,
@@ -12,7 +12,16 @@ import type {
 } from '../types/curriculum';
 import { pickText, UI_TEXT } from '../i18n/translations';
 import { BADGES, COMPANIONS, ZONES } from '../curriculum/taxonomy';
-import { DEFAULT_MISSION_LENGTH, generateMission } from '../curriculum/generators';
+import { DEFAULT_MISSION_LENGTH } from '../curriculum/generators';
+import {
+  advanceAdaptiveState,
+  COMPLEXITY_META,
+  createAdaptiveState,
+  createShuffledSlotPlan,
+  generateNextAdaptiveChallenge,
+  getAdaptiveTransitionBanner,
+  type AdaptiveMissionState,
+} from '../curriculum/adaptive';
 import { calculateAttemptPoints, getCompanionPoints } from '../storage/store';
 import { playTone, speakText, stopSpeech } from '../utils/speech';
 import { AvatarBadge } from './AvatarBadge';
@@ -36,6 +45,7 @@ const INTERACTION_BADGE: Record<InteractionKind, { emoji: string; text: keyof ty
 
 interface MissionRunnerProps {
   zoneId: ZoneId;
+  initialDifficulty?: 1 | 2 | 3;
   profile: StudentProfile;
   language: Language;
   soundEnabled: boolean;
@@ -44,7 +54,8 @@ interface MissionRunnerProps {
   onCompleteMission: (
     zoneId: ZoneId,
     attempts: AttemptRecord[],
-    language: Language
+    language: Language,
+    finalAdaptiveLevel?: 1 | 2 | 3
   ) => { stars: 1 | 2 | 3; earnedIntis: number; newBadges: string[] };
   onRateSatisfaction: (rating: number) => void;
   onExit: () => void;
@@ -60,6 +71,7 @@ const SMILEY_FACES = [
 
 export function MissionRunner({
   zoneId,
+  initialDifficulty,
   profile,
   language,
   soundEnabled,
@@ -75,19 +87,45 @@ export function MissionRunner({
     [profile.companion]
   );
   const activeCompanionPoints = getCompanionPoints(profile);
-  const [missionKey, setMissionKey] = useState(1);
+  const totalChallenges = DEFAULT_MISSION_LENGTH;
+  const startingDifficulty: 1 | 2 | 3 = initialDifficulty ?? profile.adaptiveLevel[zoneId] ?? 1;
 
-  const challenges: MathChallenge[] = useMemo(
-    () =>
-      generateMission(
-        zoneId,
-        profile.grade,
-        profile.adaptiveLevel[zoneId] || 1,
-        DEFAULT_MISSION_LENGTH
-      ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [zoneId, profile.grade, missionKey]
+  const initAdaptiveSession = (startDiff: 1 | 2 | 3) => {
+    const slotPlan = createShuffledSlotPlan(totalChallenges);
+    const elfIndices = new Set(createShuffledSlotPlan(totalChallenges).slice(0, 3));
+    const seen = new Set<string>();
+    const first = generateNextAdaptiveChallenge({
+      zoneId,
+      grade: profile.grade,
+      difficulty: startDiff,
+      slotIndex: slotPlan[0],
+      seenSignatures: seen,
+      questionIndex: 0,
+      elfQuestionIndices: elfIndices,
+    });
+    return {
+      slotPlan,
+      elfIndices,
+      seen,
+      first,
+      adaptive: createAdaptiveState(startDiff),
+    };
+  };
+
+  const [missionKey, setMissionKey] = useState(1);
+  const sessionRef = useRef<ReturnType<typeof initAdaptiveSession> | null>(null);
+  if (!sessionRef.current) {
+    sessionRef.current = initAdaptiveSession(startingDifficulty);
+  }
+
+  const [current, setCurrent] = useState<MathChallenge>(() => sessionRef.current!.first);
+  const [adaptiveState, setAdaptiveState] = useState<AdaptiveMissionState>(
+    () => sessionRef.current!.adaptive
   );
+  const [transitionNotice, setTransitionNotice] = useState<{
+    type: 'up' | 'down';
+    text: string;
+  } | null>(null);
 
   const [currentIdx, setCurrentIdx] = useState(0);
   const [attemptsForCurrent, setAttemptsForCurrent] = useState(0);
@@ -101,6 +139,8 @@ export function MissionRunner({
     stars: 1 | 2 | 3;
     earnedIntis: number;
     newBadges: string[];
+    startDiff: 1 | 2 | 3;
+    endDiff: 1 | 2 | 3;
   } | null>(null);
   const [rated, setRated] = useState<number | null>(null);
 
@@ -110,8 +150,6 @@ export function MissionRunner({
     startTimeRef.current = Date.now();
     return () => stopSpeech();
   }, [currentIdx, missionKey]);
-
-  const current = challenges[currentIdx];
 
   const getSpokenText = (ch: MathChallenge): string => {
     if (ch.engine === 'paev') {
@@ -164,6 +202,21 @@ export function MissionRunner({
       }));
       onAwardCompanionPoints(earnedPts, profile.companion);
       setRecords((prev) => [...prev, record]);
+
+      const nextAdaptive = advanceAdaptiveState(adaptiveState, record);
+      setAdaptiveState(nextAdaptive);
+      const banner = getAdaptiveTransitionBanner(
+        nextAdaptive.lastTransition,
+        nextAdaptive.currentDifficulty
+      );
+      if (banner && (nextAdaptive.lastTransition === 'up' || nextAdaptive.lastTransition === 'down')) {
+        setTransitionNotice({
+          type: nextAdaptive.lastTransition,
+          text: pickText(banner, language),
+        });
+      } else {
+        setTransitionNotice(null);
+      }
     } else {
       playTone('gentle', soundEnabled);
       if (hintLevel === 0) {
@@ -179,8 +232,20 @@ export function MissionRunner({
   const handleNext = () => {
     stopSpeech();
     playTone('click', soundEnabled);
-    if (currentIdx + 1 < challenges.length) {
-      setCurrentIdx((i) => i + 1);
+    if (currentIdx + 1 < totalChallenges) {
+      const nextIdx = currentIdx + 1;
+      const session = sessionRef.current!;
+      const nextChallenge = generateNextAdaptiveChallenge({
+        zoneId,
+        grade: profile.grade,
+        difficulty: adaptiveState.currentDifficulty,
+        slotIndex: session.slotPlan[nextIdx % session.slotPlan.length],
+        seenSignatures: session.seen,
+        questionIndex: nextIdx,
+        elfQuestionIndices: session.elfIndices,
+      });
+      setCurrent(nextChallenge);
+      setCurrentIdx(nextIdx);
       setAttemptsForCurrent(0);
       setHintLevel(0);
       setSolved(false);
@@ -188,13 +253,28 @@ export function MissionRunner({
       setFeedbackMsg(null);
     } else {
       playTone('fanfare', soundEnabled);
-      const result = onCompleteMission(zoneId, records, language);
-      setSummary(result);
+      const result = onCompleteMission(
+        zoneId,
+        records,
+        language,
+        adaptiveState.currentDifficulty
+      );
+      setSummary({
+        ...result,
+        startDiff: adaptiveState.difficultyHistory[0] ?? startingDifficulty,
+        endDiff: adaptiveState.currentDifficulty,
+      });
     }
   };
 
   const handleReplay = () => {
     playTone('click', soundEnabled);
+    const nextStartDiff = adaptiveState.currentDifficulty;
+    const fresh = initAdaptiveSession(nextStartDiff);
+    sessionRef.current = fresh;
+    setCurrent(fresh.first);
+    setAdaptiveState(fresh.adaptive);
+    setTransitionNotice(null);
     setCurrentIdx(0);
     setAttemptsForCurrent(0);
     setHintLevel(0);
@@ -253,6 +333,22 @@ export function MissionRunner({
                 />
               </motion.div>
             ))}
+          </div>
+
+          {/* Adaptive Path Progression Summary */}
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-50 border border-sky-200 text-sky-900 font-bold text-xs sm:text-sm">
+            {summary.endDiff > summary.startDiff ? (
+              <TrendingUp className="w-4 h-4 text-emerald-600" />
+            ) : (
+              <Sparkles className="w-4 h-4 text-sky-600" />
+            )}
+            <span>
+              {language === 'es' ? 'Ruta adaptativa:' : 'Adaptive path:'}{' '}
+              {pickText(COMPLEXITY_META[summary.startDiff].badge, language)}
+              {summary.endDiff !== summary.startDiff
+                ? ` → ${pickText(COMPLEXITY_META[summary.endDiff].badge, language)}`
+                : ''}
+            </span>
           </div>
 
           {/* Intis & Companion Points Earned */}
@@ -399,7 +495,7 @@ export function MissionRunner({
             </button>
             <span>
               {pickText(UI_TEXT.missionProgress, language)} {currentIdx + 1}{' '}
-              {pickText(UI_TEXT.ofLabel, language)} {challenges.length}
+              {pickText(UI_TEXT.ofLabel, language)} {totalChallenges}
             </span>
           </div>
         </div>
@@ -407,7 +503,7 @@ export function MissionRunner({
         <div className="w-full h-3.5 bg-amber-100 rounded-full overflow-hidden border border-amber-200">
           <div
             className="h-full bg-gradient-to-r from-emerald-400 to-sky-500 transition-all duration-300 rounded-full"
-            style={{ width: `${((currentIdx + (solved ? 1 : 0)) / challenges.length) * 100}%` }}
+            style={{ width: `${((currentIdx + (solved ? 1 : 0)) / totalChallenges) * 100}%` }}
           />
         </div>
       </div>
@@ -442,16 +538,28 @@ export function MissionRunner({
               )}
             </div>
             <div className="space-y-1.5">
-              {current.interaction && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {current.interaction && (
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold ${
+                      INTERACTION_BADGE[current.interaction].style
+                    }`}
+                  >
+                    <span>{INTERACTION_BADGE[current.interaction].emoji}</span>
+                    <span>{pickText(UI_TEXT[INTERACTION_BADGE[current.interaction].text], language)}</span>
+                  </span>
+                )}
                 <span
                   className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold ${
-                    INTERACTION_BADGE[current.interaction].style
+                    COMPLEXITY_META[current.difficulty].bgClass
+                  } ${COMPLEXITY_META[current.difficulty].textClass} ${
+                    COMPLEXITY_META[current.difficulty].borderClass
                   }`}
                 >
-                  <span>{INTERACTION_BADGE[current.interaction].emoji}</span>
-                  <span>{pickText(UI_TEXT[INTERACTION_BADGE[current.interaction].text], language)}</span>
+                  <span>🎯</span>
+                  <span>{pickText(COMPLEXITY_META[current.difficulty].badge, language)}</span>
                 </span>
-              )}
+              </div>
               <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 leading-snug">
                 {pickText(current.prompt, language)}
               </h2>
@@ -560,6 +668,26 @@ export function MissionRunner({
           />
         )}
 
+        {/* Adaptive Complexity Transition Notice */}
+        {solved && transitionNotice && (
+          <motion.div
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`px-4 py-2.5 rounded-2xl border-2 flex items-center gap-2 text-xs sm:text-sm font-extrabold ${
+              transitionNotice.type === 'up'
+                ? 'bg-violet-50 border-violet-300 text-violet-900'
+                : 'bg-sky-50 border-sky-200 text-sky-900'
+            }`}
+          >
+            {transitionNotice.type === 'up' ? (
+              <TrendingUp className="w-4 h-4 text-violet-600 shrink-0" />
+            ) : (
+              <TrendingDown className="w-4 h-4 text-sky-600 shrink-0" />
+            )}
+            <span>{transitionNotice.text}</span>
+          </motion.div>
+        )}
+
         {/* Positive / Gentle Feedback Banner */}
         {feedbackMsg && (
           <motion.div
@@ -586,7 +714,7 @@ export function MissionRunner({
                 onClick={handleNext}
                 className="btn-tactile shrink-0 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-display font-bold text-base border-b-4 border-emerald-700 cursor-pointer"
               >
-                {currentIdx + 1 < challenges.length
+                {currentIdx + 1 < totalChallenges
                   ? pickText(UI_TEXT.nextChallenge, language)
                   : pickText(UI_TEXT.finishMission, language)}
                 <ArrowRight className="w-4 h-4" />

@@ -39,7 +39,7 @@ import { playTone } from './utils/speech';
 type ViewState =
   | { name: 'welcome' }
   | { name: 'map' }
-  | { name: 'mission'; zoneId: ZoneId }
+  | { name: 'mission'; zoneId: ZoneId; startDifficulty?: 1 | 2 | 3 }
   | { name: 'adult' };
 
 function parseHashView(hasActiveProfile: boolean): ViewState {
@@ -179,12 +179,19 @@ export function App() {
   const handleCompleteMission = (
     zoneId: ZoneId,
     attempts: AttemptRecord[],
-    language: Language
+    language: Language,
+    finalAdaptiveLevel?: 1 | 2 | 3
   ) => {
     if (!activeProfile) {
       return { stars: 1 as const, earnedIntis: 0, newBadges: [] };
     }
-    const result = applyMissionResult(activeProfile, zoneId, attempts, language);
+    const result = applyMissionResult(
+      activeProfile,
+      zoneId,
+      attempts,
+      language,
+      finalAdaptiveLevel
+    );
     setProfiles((prev) => prev.map((p) => (p.id === activeProfile.id ? result.updated : p)));
     return {
       stars: result.stars,
@@ -259,7 +266,9 @@ export function App() {
             profile={activeProfile}
             language={settings.language}
             soundEnabled={settings.soundEnabled}
-            onStartZone={(zoneId) => navigate({ name: 'mission', zoneId })}
+            onStartZone={(zoneId, startDifficulty) =>
+              navigate({ name: 'mission', zoneId, startDifficulty })
+            }
             onChangeGrade={handleChangeGrade}
             onOpenShop={() => setShopOpen(true)}
             onOpenCompanions={() => setCompanionModalOpen(true)}
@@ -272,6 +281,7 @@ export function App() {
         {view.name === 'mission' && activeProfile && (
           <MissionRunner
             zoneId={view.zoneId}
+            initialDifficulty={view.startDifficulty}
             profile={activeProfile}
             language={settings.language}
             soundEnabled={settings.soundEnabled}
@@ -288,6 +298,10 @@ export function App() {
             profiles={profiles}
             language={settings.language}
             onDeleteProfile={handleDeleteProfile}
+            onLaunchRecommendedZone={(profileId, zoneId, startDifficulty) => {
+              setActiveProfileId(profileId);
+              navigate({ name: 'mission', zoneId, startDifficulty });
+            }}
             onBack={() => navigate(activeProfile ? { name: 'map' } : { name: 'welcome' })}
           />
         )}

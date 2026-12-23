@@ -4784,12 +4784,12 @@ export function generateJockeyChallenge(
   return generateBodegaChallenge(grade, difficulty, indexInMission, rng, JOCKEY_THEME, 'give_change');
 }
 
-function generateZoneSlotChallenge(
+export function generateZoneSlotChallenge(
   zoneId: ZoneId,
   grade: Grade,
   difficulty: 1 | 2 | 3,
   slotIndex: number,
-  rng: Rng
+  rng: Rng = Math.random
 ): MathChallenge {
   const slot = slotIndex % 10;
 
