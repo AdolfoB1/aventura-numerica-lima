@@ -524,26 +524,48 @@ export function LimaMap({
                     <span className={`text-xs font-extrabold px-3 py-1 rounded-full ${zone.badgeBg}`}>
                       📚 {pickText(zone.gradeTopics[profile.grade], language)}
                     </span>
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
-                      {language === 'es' ? `Nivel ${diffLevel}/3` : `Level ${diffLevel}/3`}
+                    <span
+                      title={
+                        language === 'es'
+                          ? 'Complejidad adaptativa actual: sube o baja según tus respuestas'
+                          : 'Current adaptive complexity: adjusts automatically based on your answers'
+                      }
+                      className={`text-xs font-extrabold px-2.5 py-1 rounded-full border ${COMPLEXITY_META[diffLevel].bgClass} ${COMPLEXITY_META[diffLevel].textClass} ${COMPLEXITY_META[diffLevel].borderClass}`}
+                    >
+                      🎯{' '}
+                      {language === 'es'
+                        ? `Dificultad: ${COMPLEXITY_META[diffLevel].short.es} (${diffLevel}/3)`
+                        : `Difficulty: ${COMPLEXITY_META[diffLevel].short.en} (${diffLevel}/3)`}
                     </span>
                   </div>
                 </div>
               </div>
 
               <div className="px-5 pb-5 pt-1 flex items-center justify-between gap-3">
-                {/* Stars earned */}
-                <div className="flex items-center gap-1" aria-label={`${stars} / 3 stars`}>
-                  {[1, 2, 3].map((s) => (
-                    <Star
-                      key={s}
-                      className={`w-6 h-6 ${
-                        s <= stars
-                          ? 'text-amber-400 fill-amber-400 drop-shadow-xs'
-                          : 'text-slate-200 fill-slate-100'
-                      }`}
-                    />
-                  ))}
+                {/* Stars earned (best historical score for current grade) */}
+                <div
+                  className="flex flex-col gap-0.5"
+                  title={
+                    language === 'es'
+                      ? 'Mejor calificación de estrellas lograda en esta zona'
+                      : 'Best star rating earned in this zone'
+                  }
+                >
+                  <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">
+                    {language === 'es' ? 'Mejor marca' : 'Best score'}
+                  </span>
+                  <div className="flex items-center gap-1" aria-label={`${stars} / 3 stars`}>
+                    {[1, 2, 3].map((s) => (
+                      <Star
+                        key={s}
+                        className={`w-6 h-6 ${
+                          s <= stars
+                            ? 'text-amber-400 fill-amber-400 drop-shadow-xs'
+                            : 'text-slate-200 fill-slate-100'
+                        }`}
+                      />
+                    ))}
+                  </div>
                 </div>
 
                 <button
