@@ -1,18 +1,30 @@
 # Aventura Numérica Lima · My Math Adventure 🇵🇪
 
-Aplicación web progresiva (PWA) gamificada para el aprendizaje de aritmética en niños de **7 a 10 años (2.° a 5.° de Primaria)**, alineada a la currícula del **MINEDU (Perú)** — competencia *"Resuelve problemas de cantidad"* — con soporte completo **bilingüe Español (Perú) / Inglés**.
+Aplicación web progresiva (PWA) gamificada para el aprendizaje de matemática en niños de **6 a 12 años (1.° a 6.° de Primaria)**, alineada a las **4 competencias del área de Matemática del CNEB (MINEDU Perú)** — con soporte completo **bilingüe Español (Perú) / Inglés**.
 
 ## Características del Piloto
 
-- **Alineación curricular MINEDU (2.°–5.° grado):** Valor posicional y ceros intermedios, canje visual en sumas/restas, problemas verbales **PAEV** (Cambio, Combinación, Comparación, Igualación y Multiplicativos), sistema monetario peruano (**S/ Soles y céntimos**), fracciones visuales, múltiplos y números primos.
-- **4 motores interactivos (Concreto → Pictórico → Simbólico):**
-  1. **La Bodega del Barrio:** Compras y vuelto exacto con monedas y billetes peruanos.
-  2. **Estación Base Diez:** Bloques interactivos (UM, C, D, U) con canje físico animado.
-  3. **Parque de las Leyendas:** Historias PAEV contextualizadas en Lima con esquema de barras visual.
-  4. **La Cocina Limeña:** Fracciones interactivas (4.°–5.°), arreglos visuales y cálculo mental (2.°–3.°).
+- **Alineación curricular MINEDU CNEB (1.°–6.° grado · Ciclos III, IV y V):**
+  1. *Resuelve problemas de cantidad:* valor posicional y ceros intermedios, canje visual en sumas/restas, Problemas Aritméticos Elementales Verbales (**PAEV**: Cambio, Combinación, Comparación, Igualación y Multiplicativos), sistema monetario peruano (**S/ Soles y céntimos** según Ley N.° 30381 / BCRP), fracciones, múltiplos y primos.
+  2. *Resuelve problemas de regularidad, equivalencia y cambio:* patrones aditivos/multiplicativos, balanzas de equivalencia, proporcionalidad y ecuaciones.
+  3. *Resuelve problemas de forma, movimiento y localización:* figuras 2D/3D, perímetros, áreas, ángulos y plano cartesiano.
+  4. *Resuelve problemas de gestión de datos e incertidumbre:* pictogramas, gráficos de barras y líneas, moda/promedio y probabilidad.
+- **Motores interactivos (enfoque Concreto → Pictórico → Simbólico):**
+  1. **La Bodega / Compras en Soles (`bodega`):** Pagos exactos, vueltos, orden de precios y presupuesto con billetes y monedas peruanas.
+  2. **Estación Base Diez (`base10`):** Bloques interactivos (UM, C, D, U), descomposición y canje visual.
+  3. **Parque de las Leyendas (`paev`):** Historias PAEV contextualizadas en Lima con esquema de barras y construcción de ecuaciones.
+  4. **La Cocina Limeña (`fractions_mental`):** Fracciones visuales, arreglos de multiplicación, reparto equitativo y cálculo mental.
+  5. **Laboratorio de Regularidad (`matific_lab`):** Recta numérica, balanzas de equivalencia, clasificación en canastas y patrones.
+  6. **Laboratorio de Geometría (`geometry_lab`):** Figuras 2D/3D, cuadrículas de perímetro/área, ángulos y coordenadas.
+  7. **Laboratorio de Datos y Azar (`data_lab`):** Pictogramas, gráficos de barras/líneas y ruletas de probabilidad.
 - **Bilingüe `ES | EN`:** Cambio instantáneo de idioma en toda la interfaz, problemas, pistas y lectura en voz alta (TTS).
-- **Local-First Multi-Perfil (Hogar y Aula):** Sin cuentas ni datos personales (cumple Ley N.° 29733 de Perú), funciona offline y permite múltiples estudiantes en el mismo dispositivo.
-- **Panel de Evaluación (Padres / Docentes / Investigadores):** Protegido con candado parental, diagnóstico automático de brechas UMC/ENLA y exportación consolidada en **CSV (Excel)** y **JSON**.
+- **Local-First Multi-Perfil (Hogar y Aula):** Sin cuentas en la nube ni solicitud de apellidos (minimización de datos orientada a la Ley N.° 29733 de Perú; ver aclaración en [`REFERENCES.md`](./REFERENCES.md)), funciona offline y permite múltiples estudiantes en el mismo dispositivo.
+- **Panel de Evaluación (Padres / Docentes / Investigadores):** Protegido con candado parental, reporte de competencias con escala literal CNEB (`C / B / A / AD`, R.V.M. N.° 094-2020-MINEDU), seguimiento de ejes de dificultad UMC/ENLA, indicador formativo Pre-PISA y exportación consolidada en **CSV (Excel)** y **JSON**.
+  - *Nota metodológica:* Los puntajes ponderados (`0–100`), etiquetas familiares, códigos internos (`mineduCode`), umbrales UMC y el índice Pre-PISA son **heurísticas internas del piloto**, no conversiones ni resultados oficiales del MINEDU ni de la OCDE.
+
+## Bibliografía y Referencias Oficiales
+
+Consulta el detalle completo de normas del MINEDU, BCRP, marco PISA (OCDE), Ley N.° 29733 y la separación explícita entre estándares oficiales y heurísticas internas en **[`REFERENCES.md`](./REFERENCES.md)**.
 
 ## Desarrollo local
 

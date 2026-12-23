@@ -1,4 +1,11 @@
-import type { BilingualText, Grade, Language, MineduCapacity, UmcFocusArea } from '../types/curriculum';
+import type {
+  BilingualText,
+  Grade,
+  Language,
+  MineduCapacity,
+  MineduCompetency,
+  UmcFocusArea,
+} from '../types/curriculum';
 
 export function pickText(text: BilingualText, lang: Language): string {
   return text[lang];
@@ -18,7 +25,7 @@ export const GRADE_LABELS: Record<Grade, BilingualText> = {
   3: { es: '3.° Grado (8 años)', en: '3rd Grade (Age 8)' },
   4: { es: '4.° Grado (9 años)', en: '4th Grade (Age 9)' },
   5: { es: '5.° Grado (10 años)', en: '5th Grade (Age 10)' },
-  6: { es: '6.° Grado (12 años)', en: '6th Grade (Age 12)' },
+  6: { es: '6.° Grado (11–12 años)', en: '6th Grade (Ages 11–12)' },
 };
 
 export const GRADE_SHORT: Record<Grade, BilingualText> = {
@@ -30,22 +37,142 @@ export const GRADE_SHORT: Record<Grade, BilingualText> = {
   6: { es: '6.° Primaria', en: '6th Grade' },
 };
 
+export const COMPETENCY_LABELS: Record<MineduCompetency, BilingualText> = {
+  cantidad: {
+    es: 'Resuelve problemas de cantidad (Aritmética)',
+    en: 'Quantity Problems (Arithmetic)',
+  },
+  regularidad: {
+    es: 'Regularidad, equivalencia y cambio (Pre-álgebra)',
+    en: 'Regularity, Equivalence & Change (Pre-Algebra)',
+  },
+  forma: {
+    es: 'Forma, movimiento y localización (Geometría)',
+    en: 'Shape, Space & Location (Geometry)',
+  },
+  datos: {
+    es: 'Gestión de datos e incertidumbre (Estadística)',
+    en: 'Data Management & Uncertainty (Statistics)',
+  },
+};
+
+export const COMPETENCY_SHORT: Record<MineduCompetency, BilingualText> = {
+  cantidad: { es: 'Cantidad', en: 'Quantity' },
+  regularidad: { es: 'Regularidad', en: 'Patterns & Algebra' },
+  forma: { es: 'Forma y Medida', en: 'Geometry' },
+  datos: { es: 'Datos y Azar', en: 'Data & Chance' },
+};
+
+export const COMPETENCY_PISA_LABELS: Record<MineduCompetency, BilingualText> = {
+  cantidad: { es: 'PISA · Cantidad', en: 'PISA · Quantity' },
+  regularidad: { es: 'PISA · Cambio y Relaciones', en: 'PISA · Change & Relationships' },
+  forma: { es: 'PISA · Espacio y Forma', en: 'PISA · Space & Shape' },
+  datos: { es: 'PISA · Incertidumbre y Datos', en: 'PISA · Uncertainty & Data' },
+};
+
+/**
+ * Etiquetas consolidadas de los 4 ejes estructurales de capacidad (cuando se agregan
+ * las 4 competencias del CNEB). Para los nombres oficiales exactos por competencia,
+ * usar COMPETENCY_CAPACITY_LABELS.
+ */
 export const CAPACITY_LABELS: Record<MineduCapacity, BilingualText> = {
   traduce: {
-    es: 'Traduce cantidades a expresiones numéricas',
-    en: 'Translates quantities into numerical expressions',
+    es: 'Traduce, modela o representa situaciones',
+    en: 'Translates, models, or represents situations',
   },
   comunica: {
-    es: 'Comunica su comprensión sobre números y operaciones',
-    en: 'Communicates understanding of numbers & operations',
+    es: 'Comunica su comprensión matemática',
+    en: 'Communicates mathematical understanding',
   },
   estrategias: {
-    es: 'Usa estrategias y procedimientos de cálculo',
-    en: 'Uses estimation & calculation strategies',
+    es: 'Usa estrategias y procedimientos',
+    en: 'Uses strategies and procedures',
   },
   argumenta: {
-    es: 'Argumenta afirmaciones sobre relaciones numéricas',
-    en: 'Justifies numerical relationships & properties',
+    es: 'Argumenta afirmaciones o sustenta conclusiones',
+    en: 'Justifies claims or supports conclusions',
+  },
+};
+
+/**
+ * Denominaciones oficiales exactas de las 4 capacidades por cada competencia
+ * según el Programa Curricular de Educación Primaria (MINEDU Perú, R.M. N.° 649-2016-MINEDU).
+ */
+export const COMPETENCY_CAPACITY_LABELS: Record<
+  MineduCompetency,
+  Record<MineduCapacity, BilingualText>
+> = {
+  cantidad: {
+    traduce: {
+      es: 'Traduce cantidades a expresiones numéricas',
+      en: 'Translates quantities into numerical expressions',
+    },
+    comunica: {
+      es: 'Comunica su comprensión sobre los números y las operaciones',
+      en: 'Communicates understanding of numbers & operations',
+    },
+    estrategias: {
+      es: 'Usa estrategias y procedimientos de estimación y cálculo',
+      en: 'Uses estimation & calculation strategies and procedures',
+    },
+    argumenta: {
+      es: 'Argumenta afirmaciones sobre las relaciones numéricas y las operaciones',
+      en: 'Justifies claims about numerical relationships & operations',
+    },
+  },
+  regularidad: {
+    traduce: {
+      es: 'Traduce datos y condiciones a expresiones algebraicas y gráficas',
+      en: 'Translates data & conditions into algebraic and graphical expressions',
+    },
+    comunica: {
+      es: 'Comunica su comprensión sobre las relaciones algebraicas',
+      en: 'Communicates understanding of algebraic relationships',
+    },
+    estrategias: {
+      es: 'Usa estrategias y procedimientos para encontrar equivalencias y reglas generales',
+      en: 'Uses strategies & procedures to find equivalences and general rules',
+    },
+    argumenta: {
+      es: 'Argumenta afirmaciones sobre relaciones de cambio y equivalencia',
+      en: 'Justifies claims about change and equivalence relationships',
+    },
+  },
+  forma: {
+    traduce: {
+      es: 'Modela objetos con formas geométricas y sus transformaciones',
+      en: 'Models objects with geometric shapes and transformations',
+    },
+    comunica: {
+      es: 'Comunica su comprensión sobre las formas y relaciones geométricas',
+      en: 'Communicates understanding of geometric shapes & relationships',
+    },
+    estrategias: {
+      es: 'Usa estrategias y procedimientos para orientarse en el espacio',
+      en: 'Uses strategies & procedures to orient in space',
+    },
+    argumenta: {
+      es: 'Argumenta afirmaciones sobre relaciones geométricas',
+      en: 'Justifies claims about geometric relationships',
+    },
+  },
+  datos: {
+    traduce: {
+      es: 'Representa datos con gráficos y medidas estadísticas o probabilísticas',
+      en: 'Represents data with charts and statistical or probability measures',
+    },
+    comunica: {
+      es: 'Comunica su comprensión de los conceptos estadísticos y probabilísticos',
+      en: 'Communicates understanding of statistical & probability concepts',
+    },
+    estrategias: {
+      es: 'Usa estrategias y procedimientos para recopilar y procesar datos',
+      en: 'Uses strategies & procedures to collect and process data',
+    },
+    argumenta: {
+      es: 'Sustenta conclusiones o decisiones con base en la información obtenida',
+      en: 'Supports conclusions or decisions based on obtained information',
+    },
   },
 };
 
@@ -74,8 +201,8 @@ export const UI_TEXT = {
     en: 'My Math Adventure',
   },
   tagline: {
-    es: 'Aprende aritmética jugando · Currícula MINEDU (6–12 años)',
-    en: 'Learn arithmetic by playing · MINEDU Curriculum (Ages 6–12)',
+    es: 'Matemática completa jugando · 4 Competencias CNEB MINEDU (1.°–6.° Primaria)',
+    en: 'Full Primary Math by playing · 4 MINEDU CNEB Competencies (Grades 1–6)',
   },
   welcomeTitle: {
     es: '¡Hola, explorador!',
@@ -499,8 +626,8 @@ export const UI_TEXT = {
     en: 'UMC / ENLA Gap Diagnostics',
   },
   capacityBreakdownTitle: {
-    es: 'Avance por Capacidad MINEDU ("Resuelve problemas de cantidad")',
-    en: 'Progress by MINEDU Capacity ("Solves quantity problems")',
+    es: 'Avance por Capacidades CNEB (4 Competencias)',
+    en: 'Progress by CNEB Capacities (4 Competencies)',
   },
   noDataYet: {
     es: 'Aún no hay intentos registrados. Completa al menos un reto para ver métricas.',

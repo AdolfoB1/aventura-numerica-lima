@@ -3,14 +3,20 @@ import type {
   BilingualText,
   Grade,
   MineduCapacity,
+  MineduCompetency,
   StudentProfile,
   UmcFocusArea,
   ZoneId,
 } from '../types/curriculum';
 
 /**
- * Escala oficial del Currículo Nacional de la Educación Básica (CNEB - MINEDU Perú)
- * mapeada de forma transparente a niveles intuitivos para familias (Inicial / Básico / Intermedio / Avanzado).
+ * Escala literal oficial del Currículo Nacional de la Educación Básica (CNEB - MINEDU Perú,
+ * R.V.M. N.° 094-2020-MINEDU: AD, A, B, C).
+ *
+ * Nota metodológica del piloto:
+ * Los puntajes ponderados (0–100), los umbrales de corte (88 / 72 / 48), los pesos por
+ * dificultad y el mapeo divulgativo para familias (Inicial / Básico / Intermedio / Avanzado)
+ * son heurísticas internas de este piloto y NO corresponden a una conversión oficial del MINEDU.
  */
 export type CompetencyLevelCode = 'C' | 'B' | 'A' | 'AD' | 'NONE';
 
@@ -174,11 +180,11 @@ export const GRADE_STANDARDS: Record<Grade, GradeStandardInfo> = {
   },
   6: {
     grade: 6,
-    ageRange: { es: '12 años', en: 'Age 12' },
+    ageRange: { es: '11–12 años', en: 'Ages 11–12' },
     cnebCycle: { es: 'Ciclo V · CNEB', en: 'Cycle V · CNEB' },
     standardSummary: {
-      es: 'Operaciones combinadas multietapa, presupuestos con decimales en Soles, fracciones equivalentes y comparación, múltiplos, divisores y números primos.',
-      en: 'Multi-step combined operations, decimal Soles budgets, equivalent fractions & comparison, multiples, divisors, and prime numbers.',
+      es: 'Operaciones combinadas y decimales, ecuaciones simples y proporcionalidad, áreas/ángulos/plano cartesiano, gráficos estadísticos y probabilidad.',
+      en: 'Combined decimal operations, simple equations & proportionality, areas/angles/coordinates, statistical charts & probability.',
     },
   },
 };
@@ -236,11 +242,30 @@ export interface PersonalizedPathStep {
 
 export interface CompetencyReport {
   overall: MasteryStats;
+  byCompetency: Record<MineduCompetency, MasteryStats>;
   byCapacity: Record<MineduCapacity, MasteryStats>;
   byUmc: Record<UmcFocusArea, UmcDiagnosticItem>;
   byDifficulty: DifficultyFrequencyBucket[];
   trend: ProgressTrendPoint[];
   personalizedPath: PersonalizedPathStep[];
+}
+
+export const ALL_COMPETENCIES: MineduCompetency[] = [
+  'cantidad',
+  'regularidad',
+  'forma',
+  'datos',
+];
+
+export const COMPETENCY_PRIMARY_ZONE: Record<MineduCompetency, ZoneId> = {
+  cantidad: 'bodega',
+  regularidad: 'inverso',
+  forma: 'pentagonito',
+  datos: 'arenales',
+};
+
+export function getAttemptCompetency(attempt: Pick<AttemptRecord, 'competency'>): MineduCompetency {
+  return attempt.competency ?? 'cantidad';
 }
 
 export const UMC_PRIMARY_ZONE: Record<UmcFocusArea, ZoneId> = {
@@ -597,6 +622,14 @@ export function computeCompetencyReport(profiles: StudentProfile[]): CompetencyR
   const allAttempts = profiles.flatMap((p) => p.attempts);
   const overall = computeMasteryStats(allAttempts, 3);
 
+  const byCompetency = {} as Record<MineduCompetency, MasteryStats>;
+  for (const comp of ALL_COMPETENCIES) {
+    byCompetency[comp] = computeMasteryStats(
+      allAttempts.filter((a) => getAttemptCompetency(a) === comp),
+      2
+    );
+  }
+
   const capacities: MineduCapacity[] = ['traduce', 'comunica', 'estrategias', 'argumenta'];
   const byCapacity = {} as Record<MineduCapacity, MasteryStats>;
   for (const cap of capacities) {
@@ -633,6 +666,7 @@ export function computeCompetencyReport(profiles: StudentProfile[]): CompetencyR
 
   return {
     overall,
+    byCompetency,
     byCapacity,
     byUmc,
     byDifficulty: computeDifficultyBreakdown(allAttempts),

@@ -32,6 +32,8 @@ import { PaevGame } from './games/PaevGame';
 import { BodegaGame } from './games/BodegaGame';
 import { FractionMentalGame } from './games/FractionMentalGame';
 import { MatificLabGame } from './games/MatificLabGame';
+import { GeometryLabGame } from './games/GeometryLabGame';
+import { DataLabGame } from './games/DataLabGame';
 
 const INTERACTION_BADGE: Record<InteractionKind, { emoji: string; text: keyof typeof UI_TEXT; style: string }> = {
   drag_drop: { emoji: '✋', text: 'interactionDragDrop', style: 'bg-amber-100 text-amber-900 border-amber-300' },
@@ -184,6 +186,7 @@ export function MissionRunner({
         zoneId,
         engine: current.engine,
         language,
+        competency: current.competency ?? zone.competency ?? 'cantidad',
         capacity: current.capacity,
         umcFocus: current.umcFocus,
         mineduCode: current.mineduCode,
@@ -660,6 +663,26 @@ export function MissionRunner({
 
         {current.engine === 'matific_lab' && (
           <MatificLabGame
+            challenge={current}
+            language={language}
+            soundEnabled={soundEnabled}
+            disabled={solved}
+            onSubmit={handleAnswerSubmit}
+          />
+        )}
+
+        {current.engine === 'geometry_lab' && (
+          <GeometryLabGame
+            challenge={current}
+            language={language}
+            soundEnabled={soundEnabled}
+            disabled={solved}
+            onSubmit={handleAnswerSubmit}
+          />
+        )}
+
+        {current.engine === 'data_lab' && (
+          <DataLabGame
             challenge={current}
             language={language}
             soundEnabled={soundEnabled}

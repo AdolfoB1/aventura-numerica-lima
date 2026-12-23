@@ -31,7 +31,79 @@ export function MatificLabGame(props: MatificLabGameProps) {
     return <BalanceScaleBoard {...props} />;
   }
 
+  if (challenge.submode === 'pattern_sequence') {
+    return <PatternSequenceBoard {...props} />;
+  }
+
   return <BucketSortBoard {...props} />;
+}
+
+function PatternSequenceBoard({
+  challenge,
+  soundEnabled,
+  disabled,
+  onSubmit,
+}: MatificLabGameProps) {
+  const [selected, setSelected] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelected(null);
+  }, [challenge.id]);
+
+  const items = challenge.patternItems ?? [];
+  const options = challenge.patternOptions ?? [];
+  const answer = challenge.patternAnswer ?? '';
+
+  const handlePick = (opt: string) => {
+    if (disabled) return;
+    playTone('click', soundEnabled);
+    setSelected(opt);
+    onSubmit(opt === answer);
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="bg-indigo-50/80 border-2 border-indigo-200 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+        {items.map((tok, i) => {
+          const isUnknown = tok === '?' || tok === 'x' || tok.includes('?');
+          return (
+            <div
+              key={i}
+              className={`min-w-[48px] px-3.5 py-2.5 rounded-2xl font-display font-bold text-center shadow-sm border-2 ${
+                challenge.patternVisualKind === 'emoji' ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-2xl'
+              } ${
+                isUnknown
+                  ? 'bg-amber-100 border-amber-400 text-amber-900 animate-pulse'
+                  : 'bg-white border-indigo-200 text-indigo-950'
+              }`}
+            >
+              {tok}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {options.map((opt) => (
+          <button
+            key={opt}
+            type="button"
+            disabled={disabled}
+            onClick={() => handlePick(opt)}
+            className={`py-3.5 px-4 rounded-2xl border-2 font-display font-bold transition-all cursor-pointer ${
+              challenge.patternVisualKind === 'emoji' ? 'text-3xl' : 'text-xl'
+            } ${
+              selected === opt
+                ? 'bg-indigo-100 border-indigo-500 text-indigo-900'
+                : 'bg-white hover:bg-indigo-50 border-slate-200 text-slate-800'
+            }`}
+          >
+            {opt}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /* ============================================================================

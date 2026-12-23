@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Award, Compass, Download, Play, ShoppingBag, Sparkles, Star, Upload, Users } from 'lucide-react';
 import type { Grade, Language, StudentProfile, ZoneId } from '../types/curriculum';
-import { GRADE_LABELS, pickText, UI_TEXT, UMC_LABELS } from '../i18n/translations';
+import { COMPETENCY_SHORT, GRADE_LABELS, pickText, UI_TEXT, UMC_LABELS } from '../i18n/translations';
 import { BADGES, COMPANIONS, ZONES } from '../curriculum/taxonomy';
 import { computePersonalizedPath, RUBRIC_BANDS } from '../curriculum/competency';
 import { COMPLEXITY_META } from '../curriculum/adaptive';
@@ -487,9 +487,14 @@ export function LimaMap({
                 <div className={`bg-gradient-to-r ${zone.gradient} p-5 text-white relative`}>
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="inline-block text-xs font-extrabold uppercase tracking-wider bg-black/15 px-2.5 py-0.5 rounded-full mb-1.5">
-                        {pickText(zone.locationTag, language)}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                        <span className="inline-block text-xs font-extrabold uppercase tracking-wider bg-black/15 px-2.5 py-0.5 rounded-full">
+                          {pickText(zone.locationTag, language)}
+                        </span>
+                        <span className="inline-block text-[11px] font-extrabold bg-white/25 px-2.5 py-0.5 rounded-full">
+                          {pickText(COMPETENCY_SHORT[zone.competency], language)}
+                        </span>
+                      </div>
                       <h2 className="font-display text-2xl font-bold leading-tight">
                         {pickText(zone.title, language)}
                       </h2>

@@ -8,21 +8,41 @@ export interface BilingualText {
 }
 
 /**
- * Las 4 capacidades oficiales de la competencia "Resuelve problemas de cantidad" (CNEB - MINEDU)
+ * Las 4 competencias oficiales del área de Matemática (CNEB - MINEDU Perú,
+ * R.M. N.° 281-2016-MINEDU / Programa Curricular de Primaria R.M. N.° 649-2016-MINEDU),
+ * mapeadas conceptualmente a las 4 categorías de contenido de PISA (OCDE; referencia
+ * conceptual, ya que PISA evalúa población de 15 años):
+ * - cantidad    <-> Quantity (Cantidad)
+ * - regularidad <-> Change and Relationships (Cambio y Relaciones)
+ * - forma       <-> Space and Shape (Espacio y Forma)
+ * - datos       <-> Uncertainty and Data (Incertidumbre y Datos)
  */
-export type MineduCapacity =
-  | 'traduce' // Traduce cantidades a expresiones numéricas
-  | 'comunica' // Comunica su comprensión sobre los números y las operaciones
-  | 'estrategias' // Usa estrategias y procedimientos de estimación y cálculo
-  | 'argumenta'; // Argumenta afirmaciones sobre relaciones numéricas y las operaciones
+export type MineduCompetency = 'cantidad' | 'regularidad' | 'forma' | 'datos';
 
 /**
- * 4 dificultades críticas identificadas por la UMC / ENLA del MINEDU
+ * 4 ejes estructurales de capacidad por competencia del CNEB (MINEDU Perú).
+ * Nota: En el Programa Curricular oficial de Primaria, cada competencia tiene
+ * denominaciones específicas para sus 4 capacidades (ver COMPETENCY_CAPACITY_LABELS
+ * en src/i18n/translations.ts):
+ * - traduce:     Traduce / Modela / Representa
+ * - comunica:    Comunica su comprensión
+ * - estrategias: Usa estrategias y procedimientos
+ * - argumenta:   Argumenta afirmaciones / Sustenta conclusiones
+ */
+export type MineduCapacity =
+  | 'traduce'
+  | 'comunica'
+  | 'estrategias'
+  | 'argumenta';
+
+/**
+ * 4 ejes de dificultad frecuentes reportados en informes pedagógicos de la UMC / ENLA (MINEDU).
+ * Los umbrales de alerta usados en el panel son heurísticas internas del piloto.
  */
 export type UmcFocusArea =
   | 'valor_posicional' // Ceros intermedios y lectura/escritura posicional
   | 'canje' // Agrupación/desagrupación en sumas y restas ("llevar" y "prestar")
-  | 'paev' // Problemas aritméticos de enunciado verbal (evitar traducción literal)
+  | 'paev' // Problemas Aritméticos Elementales Verbales (evitar traducción literal)
   | 'fracciones_decimales'; // Sesgo de naturales en fracciones y valor decimal
 
 export type ZoneId =
@@ -44,7 +64,9 @@ export type EngineType =
   | 'paev'
   | 'bodega'
   | 'fractions_mental'
-  | 'matific_lab';
+  | 'matific_lab'
+  | 'geometry_lab'
+  | 'data_lab';
 
 export type InteractionKind =
   | 'drag_drop'
@@ -83,9 +105,10 @@ export interface BaseChallenge {
   engine: EngineType;
   interaction?: InteractionKind;
   difficulty: 1 | 2 | 3;
+  competency?: MineduCompetency; // Default 'cantidad' for backward compatibility
   capacity: MineduCapacity;
   umcFocus: UmcFocusArea;
-  mineduCode: string; // e.g., "C3-2G-VP", "C4-4G-FRAC"
+  mineduCode: string; // Código interno del piloto (ej. "C3-2G-VP"); no es un código oficial del MINEDU
   prompt: BilingualText;
   hint1: BilingualText; // Nivel 1: pista conceptual
   hint2: BilingualText; // Nivel 2: apoyo visual/estratégico
@@ -230,7 +253,7 @@ export interface BucketSortItem {
 
 export interface MatificLabChallenge extends BaseChallenge {
   engine: 'matific_lab';
-  submode: 'number_line' | 'balance_scale' | 'bucket_sort';
+  submode: 'number_line' | 'balance_scale' | 'bucket_sort' | 'pattern_sequence';
   // 1) Number line (whole numbers with jumps, or fractions/decimals)
   lineMin?: number;
   lineMax?: number;
@@ -254,6 +277,78 @@ export interface MatificLabChallenge extends BaseChallenge {
   leftBucketEmoji?: string;
   rightBucketEmoji?: string;
   sortItems?: BucketSortItem[];
+  // 4) Pattern sequence / pre-algebraic regularity
+  patternItems?: string[]; // Sequence tokens where "?" marks the missing term
+  patternAnswer?: string;
+  patternOptions?: string[];
+  patternVisualKind?: 'emoji' | 'number' | 'equation';
+}
+
+export interface GeometryLabChallenge extends BaseChallenge {
+  engine: 'geometry_lab';
+  submode: 'shape_identify' | 'grid_measure' | 'angle_classify' | 'coordinate_point';
+  // 1) Shape identify (2D/3D figures, sides, vertices, symmetry)
+  shapeSvgKind?:
+    | 'triangle'
+    | 'square'
+    | 'rectangle'
+    | 'pentagon'
+    | 'hexagon'
+    | 'circle'
+    | 'cube'
+    | 'cylinder'
+    | 'sphere'
+    | 'cone'
+    | 'right_triangle';
+  shapeDimensions?: { width?: number; height?: number; base?: number; unit?: string };
+  // 2) Grid measure (perimeter or area on interactive grid)
+  gridWidth?: number;
+  gridHeight?: number;
+  rectWidth?: number;
+  rectHeight?: number;
+  gridMeasureMode?: 'perimeter' | 'area' | 'triangle_area';
+  // 3) Angle classify or triangle angle sum
+  angleDegrees?: number;
+  triangleAngles?: [number, number]; // third angle is unknown
+  // 4) Coordinate point on 1st quadrant (x, y)
+  coordMax?: number;
+  coordTarget?: { x: number; y: number; emoji?: string };
+  coordInteractive?: boolean; // true = click point on grid, false = choose coordinates
+  // Answer options (text or numeric)
+  options?: BilingualText[];
+  correctOptionIndex?: number;
+  numericAnswer?: number;
+  numericOptions?: number[];
+  answerUnit?: BilingualText;
+}
+
+export interface DataChartBar {
+  label: BilingualText;
+  value: number;
+  emoji?: string;
+  color: string;
+}
+
+export interface SpinnerSector {
+  label: BilingualText;
+  color: string;
+  weight: number; // relative slices
+}
+
+export interface DataLabChallenge extends BaseChallenge {
+  engine: 'data_lab';
+  submode: 'pictogram' | 'bar_chart' | 'line_chart' | 'probability_spinner';
+  chartTitle: BilingualText;
+  yAxisLabel?: BilingualText;
+  pictogramUnit?: number; // e.g., each icon = 1, 2, or 5 items
+  bars?: DataChartBar[];
+  spinnerSectors?: SpinnerSector[];
+  // Answer options (text or numeric)
+  options?: BilingualText[];
+  correctOptionIndex?: number;
+  numericAnswer?: number;
+  numericOptions?: number[];
+  answerUnit?: BilingualText;
 }
 
 export type MathChallenge =
@@ -261,7 +356,9 @@ export type MathChallenge =
   | PaevChallenge
   | BodegaChallenge
   | FractionMentalChallenge
-  | MatificLabChallenge;
+  | MatificLabChallenge
+  | GeometryLabChallenge
+  | DataLabChallenge;
 
 export interface AttemptRecord {
   id: string;
@@ -270,6 +367,7 @@ export interface AttemptRecord {
   zoneId: ZoneId;
   engine: EngineType;
   language: Language;
+  competency?: MineduCompetency; // Default 'cantidad' for legacy records
   capacity: MineduCapacity;
   umcFocus: UmcFocusArea;
   mineduCode: string;
@@ -315,6 +413,7 @@ export interface StudentProfile {
 export interface ZoneDefinition {
   id: ZoneId;
   engine: EngineType;
+  competency: MineduCompetency;
   emoji: string;
   title: BilingualText;
   subtitle: BilingualText;

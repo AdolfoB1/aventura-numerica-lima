@@ -20,12 +20,17 @@ import type {
   Grade,
   Language,
   MineduCapacity,
+  MineduCompetency,
   StudentProfile,
   UmcFocusArea,
   ZoneId,
 } from '../types/curriculum';
 import {
   CAPACITY_LABELS,
+  COMPETENCY_CAPACITY_LABELS,
+  COMPETENCY_LABELS,
+  COMPETENCY_PISA_LABELS,
+  COMPETENCY_SHORT,
   GRADE_LABELS,
   GRADE_SHORT,
   pickText,
@@ -35,7 +40,10 @@ import {
 import { ZONES } from '../curriculum/taxonomy';
 import { computePilotMetrics, exportProfilesToCsv } from '../storage/store';
 import {
+  ALL_COMPETENCIES,
   computeCompetencyReport,
+  computeMasteryStats,
+  getAttemptCompetency,
   GRADE_STANDARDS,
   RUBRIC_BANDS,
   type CompetencyLevelCode,
@@ -43,6 +51,10 @@ import {
   type MasteryStats,
   type ProgressTrendPoint,
 } from '../curriculum/competency';
+import {
+  computePisaReadinessReport,
+  PISA_TIER_STYLES,
+} from '../curriculum/pisaReadiness';
 import { COMPLEXITY_META } from '../curriculum/adaptive';
 import { AvatarBadge } from './AvatarBadge';
 
@@ -76,6 +88,7 @@ export function AdultPanel({
   const [gateError, setGateError] = useState(false);
 
   const [selectedId, setSelectedId] = useState<string>('all');
+  const [selectedCapacityComp, setSelectedCapacityComp] = useState<'all' | MineduCompetency>('all');
   const [showRubricGuide, setShowRubricGuide] = useState(false);
 
   const scopedProfiles = useMemo(
@@ -86,6 +99,26 @@ export function AdultPanel({
   const singleProfile = scopedProfiles.length === 1 ? scopedProfiles[0] : null;
   const metrics = useMemo(() => computePilotMetrics(scopedProfiles), [scopedProfiles]);
   const report = useMemo(() => computeCompetencyReport(scopedProfiles), [scopedProfiles]);
+  const pisaReport = useMemo(
+    () => computePisaReadinessReport(scopedProfiles, report),
+    [scopedProfiles, report]
+  );
+
+  const scopedCapacityStats = useMemo(() => {
+    if (selectedCapacityComp === 'all') return report.byCapacity;
+    const compAttempts = scopedProfiles
+      .flatMap((p) => p.attempts)
+      .filter((a) => getAttemptCompetency(a) === selectedCapacityComp);
+    const caps: MineduCapacity[] = ['traduce', 'comunica', 'estrategias', 'argumenta'];
+    const result = {} as Record<MineduCapacity, MasteryStats>;
+    for (const cap of caps) {
+      result[cap] = computeMasteryStats(
+        compAttempts.filter((a) => a.capacity === cap),
+        2
+      );
+    }
+    return result;
+  }, [selectedCapacityComp, report.byCapacity, scopedProfiles]);
 
   const handleUnlock = (e: React.FormEvent) => {
     e.preventDefault();
@@ -121,10 +154,15 @@ export function AdultPanel({
   const handleExportJson = () => {
     const payload = {
       exportedAt: new Date().toISOString(),
-      curriculumStandard: 'MINEDU CNEB Primaria (1ro-6to) - Resuelve problemas de cantidad',
-      rubricScale: 'MINEDU CNEB (C/B/A/AD) + Parent Tier (Inicial/Básico/Intermedio/Avanzado)',
+      curriculumStandard:
+        'MINEDU CNEB Primaria (1.°-6.°, R.M. N.° 281-2016-MINEDU / R.M. N.° 649-2016-MINEDU) - 4 Competencias de Matemática',
+      rubricScale:
+        'Escala literal oficial MINEDU (C/B/A/AD, R.V.M. N.° 094-2020-MINEDU) + heurísticas internas del piloto (puntaje 0-100, etiquetas familiares e indicador formativo Pre-PISA)',
+      methodologyNote:
+        'Los puntajes 0-100, códigos internos mineduCode, umbrales UMC y el índice Pre-PISA son heurísticas propias de este piloto y no constituyen conversiones ni puntajes oficiales del MINEDU ni de la OCDE.',
       summary: metrics,
       competencyReport: report,
+      pisaReadiness: pisaReport,
       profiles: scopedProfiles,
     };
     downloadFile(
@@ -305,8 +343,8 @@ export function AdultPanel({
             </h2>
             <p className="text-xs sm:text-sm text-indigo-900/80 mt-1">
               {language === 'es'
-                ? 'Combina la calificación oficial de las libretas escolares en Perú (C, B, A, AD) con etiquetas claras (Inicial, Básico, Intermedio, Avanzado). El puntaje ponderado (0–100) valora los aciertos al 1.er intento, la autonomía sin pistas y la complejidad resuelta.'
-                : 'Combines Peru’s official school report scale (C, B, A, AD) with intuitive labels (Beginning, Basic, Intermediate, Advanced). The weighted score (0–100) rewards first-try accuracy, autonomy without hints, and solved complexity.'}
+                ? 'Combina la escala literal oficial del CNEB (C, B, A, AD — R.V.M. N.° 094-2020-MINEDU) con etiquetas divulgativas del piloto (Inicial, Básico, Intermedio, Avanzado). Nota: los puntajes ponderados (0–100), los cortes numéricos y los códigos de ítem son heurísticas internas del piloto, no una conversión oficial del MINEDU.'
+                : 'Combines the official CNEB literal scale (C, B, A, AD — R.V.M. N.° 094-2020-MINEDU) with pilot family labels (Beginning, Basic, Intermediate, Advanced). Note: weighted scores (0–100), numeric cutoffs, and item codes are internal pilot heuristics, not an official MINEDU conversion.'}
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -378,8 +416,8 @@ export function AdultPanel({
                   {singleProfile
                     ? `${singleProfile.nickname} — ${
                         language === 'es'
-                          ? 'Competencia: Resuelve problemas de cantidad'
-                          : 'Competency: Solves quantity problems'
+                          ? 'Matemática Primaria (4 Competencias CNEB)'
+                          : 'Primary Math (4 MINEDU CNEB Competencies)'
                       }`
                     : language === 'es'
                       ? 'Nivel de Competencia Matemática del Grupo'
@@ -450,27 +488,217 @@ export function AdultPanel({
         </div>
       ) : (
         <>
+          {/* PISA Readiness & 4 CNEB Competencies Section (Age/Grade Calibrated) */}
+          <section className="bg-gradient-to-br from-indigo-50 via-white to-sky-50 rounded-3xl p-5 sm:p-6 border-2 border-indigo-200 shadow-sm space-y-5">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-900 text-white">
+                    {pisaReport.stage === 'foundations'
+                      ? language === 'es'
+                        ? '1.°–3.° Primaria · Cimientos Pre-PISA'
+                        : 'Grades 1–3 · Pre-PISA Foundations'
+                      : language === 'es'
+                        ? '4.°–6.° Primaria · Estándar Pre-PISA'
+                        : 'Grades 4–6 · Pre-PISA Standard'}
+                  </span>
+                  <span className="text-xs font-bold text-indigo-800 bg-indigo-100 px-2.5 py-0.5 rounded-full">
+                    {language === 'es'
+                      ? `Cobertura PISA: ${pisaReport.coveredDomainsCount}/4 áreas (${pisaReport.domainCoveragePct}%)`
+                      : `PISA Coverage: ${pisaReport.coveredDomainsCount}/4 domains (${pisaReport.domainCoveragePct}%)`}
+                  </span>
+                </div>
+                <h2 className="font-display text-xl font-bold text-slate-900 mt-1.5">
+                  {pisaReport.stage === 'foundations'
+                    ? language === 'es'
+                      ? 'Trayectoria hacia Estándares PISA (Cimientos por Edad)'
+                      : 'Trajectory toward PISA Standards (Age-Appropriate Foundations)'
+                    : language === 'es'
+                      ? 'Índice de Preparación Pre-PISA (4 Dominios Matemáticos)'
+                      : 'Pre-PISA Readiness Index (4 Math Domains)'}
+                </h2>
+              </div>
+
+              <div className="flex items-center gap-3 shrink-0">
+                <div
+                  className={`px-4 py-2 rounded-2xl border-2 text-center ${PISA_TIER_STYLES[pisaReport.tier].bg} ${PISA_TIER_STYLES[pisaReport.tier].text} ${PISA_TIER_STYLES[pisaReport.tier].border}`}
+                >
+                  {pisaReport.stage === 'pre_pisa' && pisaReport.tier !== 'insufficient_data' && (
+                    <div className="font-display text-2xl font-extrabold leading-none">
+                      {pisaReport.readinessScore}%
+                    </div>
+                  )}
+                  <div className="text-xs font-extrabold">
+                    {pickText(pisaReport.tierLabel, language)}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Progress Thermometer + Projected Band */}
+            <div className="bg-white rounded-2xl p-4 border border-indigo-100 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold">
+                <span className="text-indigo-950">
+                  {pickText(pisaReport.projectedPisaBand, language)}
+                </span>
+                <span className="text-slate-500">
+                  {language === 'es'
+                    ? `Evidencia: ${pisaReport.evidenceCount}/${pisaReport.minEvidenceRequired} retos mín.`
+                    : `Evidence: ${pisaReport.evidenceCount}/${pisaReport.minEvidenceRequired} min. items`}
+                </span>
+              </div>
+              <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all ${PISA_TIER_STYLES[pisaReport.tier].bar}`}
+                  style={{ width: `${Math.min(100, Math.max(4, pisaReport.readinessScore))}%` }}
+                />
+              </div>
+              <p className="text-xs sm:text-sm text-slate-600">
+                {pickText(pisaReport.summaryMessage, language)}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {language === 'es'
+                  ? 'Indicador formativo interno del piloto inspirado en las 4 categorías de contenido del Marco de Matemática PISA (OCDE). PISA evalúa oficialmente a estudiantes de 15 años; este índice no es un puntaje oficial de la OCDE.'
+                  : 'Internal formative pilot indicator inspired by the 4 content categories of the OECD PISA Mathematics Framework. PISA officially assesses 15-year-olds; this index is not an official OECD score.'}
+              </p>
+            </div>
+
+            {/* 4 CNEB Competencies <-> 4 PISA Content Domains */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {ALL_COMPETENCIES.map((comp) => {
+                const dom = pisaReport.domains[comp];
+                const band = RUBRIC_BANDS[dom.stats.level];
+                return (
+                  <div
+                    key={comp}
+                    className="bg-white rounded-2xl p-3.5 border border-slate-200 flex flex-col justify-between gap-2.5"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-700">
+                          {pickText(COMPETENCY_PISA_LABELS[comp], language)}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${band.bgClass} ${band.textClass}`}
+                        >
+                          {dom.stats.level === 'NONE' ? '—' : dom.stats.level}
+                        </span>
+                      </div>
+                      <div className="text-xs font-bold text-slate-900 leading-snug">
+                        {pickText(COMPETENCY_LABELS[comp], language)}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-slate-600">
+                        <span>
+                          {dom.stats.totalQuestions}{' '}
+                          {language === 'es' ? 'retos' : 'items'}
+                        </span>
+                        <span>
+                          {dom.stats.totalQuestions > 0 ? `${dom.stats.masteryScore}/100` : '—'}
+                        </span>
+                      </div>
+                      <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${band.barColor}`}
+                          style={{ width: `${dom.stats.masteryScore}%` }}
+                        />
+                      </div>
+                      {singleProfile && onLaunchRecommendedZone && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onLaunchRecommendedZone(singleProfile.id, dom.recommendedZone, 1)
+                          }
+                          className="w-full mt-1 py-1.5 px-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-bold text-xs inline-flex items-center justify-center gap-1 cursor-pointer print:hidden"
+                        >
+                          <Play className="w-3 h-3 fill-indigo-900" />
+                          {language === 'es' ? 'Practicar área' : 'Practice area'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* 3 PISA Cognitive Processes */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {pisaReport.processes.map((proc) => (
+                <div
+                  key={proc.process}
+                  className="bg-white/90 rounded-2xl p-3 border border-slate-200 space-y-1.5"
+                >
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-800 gap-2">
+                    <span className="truncate">{pickText(proc.label, language)}</span>
+                    <span className="shrink-0 text-indigo-800">
+                      {proc.questionCount > 0 ? `${proc.score}%` : '—'}
+                    </span>
+                  </div>
+                  <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-indigo-500"
+                      style={{ width: `${proc.score}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
           {/* Visual Analytics Row: 4-Axis MINEDU Radar + Frequency by Complexity */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* 4-Axis Radar Chart for MINEDU Capacities */}
             <section className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
-              <div className="flex items-center justify-between gap-2">
+              <div className="space-y-2">
                 <h2 className="font-display text-lg font-bold text-slate-900 flex items-center gap-2">
                   <Target className="w-5 h-5 text-sky-600" />
                   {pickText(UI_TEXT.capacityBreakdownTitle, language)}
                 </h2>
+                <div className="flex flex-wrap gap-1.5 print:hidden">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCapacityComp('all')}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
+                      selectedCapacityComp === 'all'
+                        ? 'bg-sky-600 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {language === 'es' ? 'Todas (4 ejes)' : 'All (4 axes)'}
+                  </button>
+                  {ALL_COMPETENCIES.map((comp) => (
+                    <button
+                      key={comp}
+                      type="button"
+                      onClick={() => setSelectedCapacityComp(comp)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
+                        selectedCapacityComp === comp
+                          ? 'bg-sky-600 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {pickText(COMPETENCY_SHORT[comp], language)}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <CapacityRadarChart byCapacity={report.byCapacity} language={language} />
+              <CapacityRadarChart byCapacity={scopedCapacityStats} language={language} />
 
               <div className="space-y-2.5 pt-1">
                 {capacities.map((cap) => {
-                  const stat = report.byCapacity[cap];
+                  const stat = scopedCapacityStats[cap];
                   const band = RUBRIC_BANDS[stat.level];
+                  const capLabel =
+                    selectedCapacityComp === 'all'
+                      ? CAPACITY_LABELS[cap]
+                      : COMPETENCY_CAPACITY_LABELS[selectedCapacityComp][cap];
                   return (
                     <div key={cap} className="space-y-1">
                       <div className="flex items-center justify-between text-xs font-bold text-slate-700 gap-2">
-                        <span className="truncate">{pickText(CAPACITY_LABELS[cap], language)}</span>
+                        <span className="leading-snug">{pickText(capLabel, language)}</span>
                         <div className="flex items-center gap-2 shrink-0">
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${band.bgClass} ${band.textClass}`}
