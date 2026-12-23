@@ -65,10 +65,12 @@ export const ZONES: ZoneDefinition[] = [
     borderColor: 'border-orange-300',
     badgeBg: 'bg-amber-100 text-amber-800',
     gradeTopics: {
+      1: { es: 'Monedas de S/ 1, S/ 2 y S/ 5 hasta S/ 20', en: 'S/ 1, S/ 2 & S/ 5 coins up to S/ 20' },
       2: { es: 'Soles sin céntimos hasta S/ 50', en: 'Whole Soles up to S/ 50' },
       3: { es: 'Compras y vuelto hasta S/ 100', en: 'Shopping & change up to S/ 100' },
       4: { es: 'Vuelto con S/ y medios soles (S/ 0.50)', en: 'Change with S/ & half-soles (S/ 0.50)' },
       5: { es: 'Decimales hasta el centésimo (S/ y céntimos)', en: 'Decimals to hundredths (S/ & cents)' },
+      6: { es: 'Presupuestos exactos y vueltos con decimales', en: 'Exact budgets & decimal change in Soles' },
     },
   },
   {
@@ -85,10 +87,12 @@ export const ZONES: ZoneDefinition[] = [
     borderColor: 'border-sky-300',
     badgeBg: 'bg-sky-100 text-sky-800',
     gradeTopics: {
+      1: { es: 'Conteo, decenas y unidades hasta 50', en: 'Counting, tens & ones up to 50' },
       2: { es: 'Decenas, unidades y canje hasta 99', en: 'Tens, ones & regrouping up to 99' },
       3: { es: 'Centenas y canje hasta 999', en: 'Hundreds & regrouping up to 999' },
       4: { es: 'Unidades de millar y ceros intermedios', en: 'Thousands & zero placeholders' },
       5: { es: 'Números grandes y canjes combinados', en: 'Large numbers & multi-step regrouping' },
+      6: { es: 'Millares avanzados y canjes con ceros', en: 'Advanced thousands & zero regrouping' },
     },
   },
   {
@@ -105,10 +109,12 @@ export const ZONES: ZoneDefinition[] = [
     borderColor: 'border-emerald-300',
     badgeBg: 'bg-emerald-100 text-emerald-800',
     gradeTopics: {
+      1: { es: 'Historias simples de juntar y quitar (hasta 20)', en: 'Simple join & take-away stories (up to 20)' },
       2: { es: 'PAEV Cambio y Combinación (2 cifras)', en: 'Change & Part-Whole problems (2-digit)' },
       3: { es: 'PAEV Comparación, Igualación y Multiplicación', en: 'Comparison, Equalization & Multiplication' },
       4: { es: 'PAEV complejos y comparación multiplicativa', en: 'Complex PAEV & multiplicative comparison' },
       5: { es: 'PAEV multietapa con 4 operaciones', en: 'Multi-step problems with 4 operations' },
+      6: { es: 'PAEV avanzados multietapa y razonamiento', en: 'Advanced multi-step PAEV & reasoning' },
     },
   },
   {
@@ -125,10 +131,12 @@ export const ZONES: ZoneDefinition[] = [
     borderColor: 'border-rose-300',
     badgeBg: 'bg-rose-100 text-rose-800',
     gradeTopics: {
+      1: { es: 'Conteo visual, dobles pequeños y sumas hasta 20', en: 'Visual counting, small doubles & sums to 20' },
       2: { es: 'Doble, mitad y descomposición mental', en: 'Doubles, halves & mental splits' },
       3: { es: 'Arreglos de multiplicación y reparto exacto', en: 'Multiplication arrays & equal sharing' },
       4: { es: 'Fracciones parte-todo y comparación visual', en: 'Part-whole fractions & visual comparison' },
       5: { es: 'Fracciones equivalentes, múltiplos y primos', en: 'Equivalent fractions, multiples & primes' },
+      6: { es: 'Fracciones, divisores, múltiplos y números primos', en: 'Fractions, divisors, multiples & prime numbers' },
     },
   },
   {
@@ -145,10 +153,12 @@ export const ZONES: ZoneDefinition[] = [
     borderColor: 'border-violet-300',
     badgeBg: 'bg-violet-100 text-violet-800',
     gradeTopics: {
+      1: { es: 'Conteo de cartas y compras simples en Soles', en: 'Card counting & simple Soles shopping' },
       2: { es: 'Compras en Soles y retos de cartas y fichas', en: 'Soles shopping & card/token word problems' },
       3: { es: 'Vueltos, comparaciones y colecciones', en: 'Change, comparisons & collections' },
       4: { es: 'Compras con S/ 0.50 y retos multiplicativos', en: 'Half-soles shopping & multiplicative quests' },
       5: { es: 'Decimales en Soles y retos multietapa arcade', en: 'Soles decimals & multi-step arcade quests' },
+      6: { es: 'Presupuestos decimales y retos multietapa pro', en: 'Decimal budgets & pro multi-step quests' },
     },
   },
   {
@@ -165,10 +175,12 @@ export const ZONES: ZoneDefinition[] = [
     borderColor: 'border-cyan-300',
     badgeBg: 'bg-cyan-100 text-cyan-800',
     gradeTopics: {
+      1: { es: 'Pagos simples en Soles y conteo rápido', en: 'Simple Soles payments & quick counting' },
       2: { es: 'Pagos exactos en Soles y cálculo mental', en: 'Exact Soles payments & mental math' },
       3: { es: 'Vueltos hasta S/ 100 y arreglos visuales', en: 'Change up to S/ 100 & visual arrays' },
       4: { es: 'Compras con S/ 0.50 y fracciones visuales', en: 'Half-soles shopping & visual fractions' },
       5: { es: 'Soles con céntimos, múltiplos y fracciones', en: 'Soles & cents, multiples & fractions' },
+      6: { es: 'Compras con decimales, fracciones y divisores', en: 'Decimal shopping, fractions & divisors' },
     },
   },
   {
@@ -185,10 +197,12 @@ export const ZONES: ZoneDefinition[] = [
     borderColor: 'border-blue-300',
     badgeBg: 'bg-blue-100 text-blue-800',
     gradeTopics: {
+      1: { es: 'Monedas frente al mar y sumas simples de bowling', en: 'Oceanfront coins & simple bowling sums' },
       2: { es: 'Compras frente al mar y sumas en bowling', en: 'Oceanfront shopping & bowling sums' },
       3: { es: 'Vueltos en Soles y comparaciones de puntaje', en: 'Soles change & bowling score comparisons' },
       4: { es: 'Medios soles (S/ 0.50) y grupos iguales', en: 'Half-soles (S/ 0.50) & equal groups' },
       5: { es: 'Soles con céntimos y problemas multietapa', en: 'Soles & cents and multi-step problems' },
+      6: { es: 'Cuentas con decimales y problemas complejos', en: 'Decimal bills & complex word problems' },
     },
   },
   {
@@ -205,10 +219,12 @@ export const ZONES: ZoneDefinition[] = [
     borderColor: 'border-lime-300',
     badgeBg: 'bg-lime-100 text-lime-800',
     gradeTopics: {
+      1: { es: 'Saltos de pasos y conteo en recta hasta 50', en: 'Step jumps & number line counting to 50' },
       2: { es: 'Conteo de pasos, decenas y saltos hasta 100', en: 'Step counting, tens & jumps up to 100' },
       3: { es: 'Metros recorridos, centenas y canjes', en: 'Meters run, hundreds & regrouping' },
       4: { es: 'Distancias en miles, ceros y fracciones en ruta', en: 'Distances in thousands, zeros & route fractions' },
       5: { es: 'Retos de circuito, decimales y canje avanzado', en: 'Track circuits, decimals & advanced regrouping' },
+      6: { es: 'Circuitos con decimales, millares y cálculo ágil', en: 'Decimal circuits, thousands & agile math' },
     },
   },
   {
@@ -225,10 +241,12 @@ export const ZONES: ZoneDefinition[] = [
     borderColor: 'border-fuchsia-300',
     badgeBg: 'bg-fuchsia-100 text-fuchsia-800',
     gradeTopics: {
+      1: { es: 'Pagos simples en Soles y dobles pequeños', en: 'Simple Soles payments & small doubles' },
       2: { es: 'Pagos exactos en Soles, dobles y mitades', en: 'Exact Soles payments, doubles & halves' },
       3: { es: 'Vueltos, orden de precios y reparto exacto', en: 'Change, price sorting & equal sharing' },
       4: { es: 'Compras con S/ 0.50 y fracciones visuales', en: 'Half-soles shopping & visual fractions' },
       5: { es: 'Presupuestos con céntimos, múltiplos y primos', en: 'Cents budgets, multiples & primes' },
+      6: { es: 'Presupuestos decimales, fracciones y primos', en: 'Decimal budgets, fractions & primes' },
     },
   },
   {
@@ -245,10 +263,12 @@ export const ZONES: ZoneDefinition[] = [
     borderColor: 'border-indigo-300',
     badgeBg: 'bg-indigo-100 text-indigo-800',
     gradeTopics: {
+      1: { es: 'Conteo de E-Tickets y recargas simples en Soles', en: 'Counting E-Tickets & simple Soles recharges' },
       2: { es: 'E-Tickets ganados y recargas en Soles', en: 'E-Tickets won & Soles card recharges' },
       3: { es: 'Comparación de puntajes y retos arcade', en: 'Score comparisons & arcade challenges' },
       4: { es: 'Premios multiplicativos y balanza de tickets', en: 'Multiplicative prizes & ticket scales' },
       5: { es: 'Retos multietapa de E-Tickets y decimales', en: 'Multi-step E-Ticket & decimal quests' },
+      6: { es: 'Retos complejos de E-Tickets y presupuestos', en: 'Complex E-Ticket & budget quests' },
     },
   },
   {
@@ -265,10 +285,12 @@ export const ZONES: ZoneDefinition[] = [
     borderColor: 'border-green-300',
     badgeBg: 'bg-green-100 text-green-800',
     gradeTopics: {
+      1: { es: 'Saltos, grupos pequeños y entradas en Soles', en: 'Jumps, small groups & Soles passes' },
       2: { es: 'Saltos, arreglos de obstáculos y entradas en S/', en: 'Jumps, obstacle arrays & Soles passes' },
       3: { es: 'Circuitos inflables, reparto igual y vueltas', en: 'Inflatable circuits, equal sharing & change' },
       4: { es: 'Fracciones del parque inflable y retos PAEV', en: 'Inflatable park fractions & word problems' },
       5: { es: 'Fracciones, múltiplos y retos de aventura', en: 'Fractions, multiples & adventure quests' },
+      6: { es: 'Fracciones, divisores y retos multietapa', en: 'Fractions, divisors & multi-step quests' },
     },
   },
   {
@@ -285,10 +307,12 @@ export const ZONES: ZoneDefinition[] = [
     borderColor: 'border-orange-300',
     badgeBg: 'bg-orange-100 text-orange-800',
     gradeTopics: {
+      1: { es: 'Balanza simple, saltos hasta 50 y monedas S/', en: 'Simple scales, jumps to 50 & Soles coins' },
       2: { es: 'Balanza, recta de saltos y Mega Pass en S/', en: 'Scales, jump number line & Soles Mega Pass' },
       3: { es: 'Carritos chocones, clasificación y canjes', en: 'Bumper cars, sorting & regrouping' },
       4: { es: 'VR Space Ride, fracciones y retos de escalada', en: 'VR Space Ride, fractions & climbing quests' },
       5: { es: 'Decimales, primos y misiones Xtreme Arena', en: 'Decimals, primes & Xtreme Arena missions' },
+      6: { es: 'Decimales, primos y misiones pro Xtreme Arena', en: 'Decimals, primes & pro Xtreme Arena quests' },
     },
   },
 ];

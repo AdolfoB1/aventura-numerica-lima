@@ -127,6 +127,15 @@ export interface GradeStandardInfo {
 }
 
 export const GRADE_STANDARDS: Record<Grade, GradeStandardInfo> = {
+  1: {
+    grade: 1,
+    ageRange: { es: '6 años', en: 'Age 6' },
+    cnebCycle: { es: 'Ciclo III · CNEB', en: 'Cycle III · CNEB' },
+    standardSummary: {
+      es: 'Números hasta 50, conteo, decenas y unidades básicas, sumas/restas simples, PAEV de juntar/quitar y monedas en Soles (S/ 1, S/ 2, S/ 5).',
+      en: 'Numbers to 50, counting, basic tens & ones, simple addition/subtraction, join/separate word problems, and basic Soles coins (S/ 1, S/ 2, S/ 5).',
+    },
+  },
   2: {
     grade: 2,
     ageRange: { es: '7 años', en: 'Age 7' },
@@ -161,6 +170,15 @@ export const GRADE_STANDARDS: Record<Grade, GradeStandardInfo> = {
     standardSummary: {
       es: 'Operaciones multietapa, decimales hasta el centésimo (S/ y céntimos), fracciones equivalentes, múltiplos y primos.',
       en: 'Multi-step operations, decimals to hundredths (S/ & cents), equivalent fractions, multiples & primes.',
+    },
+  },
+  6: {
+    grade: 6,
+    ageRange: { es: '12 años', en: 'Age 12' },
+    cnebCycle: { es: 'Ciclo V · CNEB', en: 'Cycle V · CNEB' },
+    standardSummary: {
+      es: 'Operaciones combinadas multietapa, presupuestos con decimales en Soles, fracciones equivalentes y comparación, múltiplos, divisores y números primos.',
+      en: 'Multi-step combined operations, decimal Soles budgets, equivalent fractions & comparison, multiples, divisors, and prime numbers.',
     },
   },
 };

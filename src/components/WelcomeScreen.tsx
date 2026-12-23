@@ -368,8 +368,8 @@ export function WelcomeScreen({
               </div>
             )}
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {([2, 3, 4, 5] as Grade[]).map((g) => {
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              {([1, 2, 3, 4, 5, 6] as Grade[]).map((g) => {
                 const selected = grade === g;
                 return (
                   <button

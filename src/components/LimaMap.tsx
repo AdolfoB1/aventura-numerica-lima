@@ -216,7 +216,7 @@ export function LimaMap({
             </div>
             {/* Quick Grade Switcher (useful for home & mixed-ability practice) */}
             <div className="flex flex-wrap gap-1.5 mt-2.5">
-              {([2, 3, 4, 5] as Grade[]).map((g) => (
+              {([1, 2, 3, 4, 5, 6] as Grade[]).map((g) => (
                 <button
                   key={g}
                   type="button"
@@ -232,11 +232,13 @@ export function LimaMap({
                 >
                   {language === 'es'
                     ? `${g}.°`
-                    : g === 2
-                      ? '2nd'
-                      : g === 3
-                        ? '3rd'
-                        : `${g}th`}
+                    : g === 1
+                      ? '1st'
+                      : g === 2
+                        ? '2nd'
+                        : g === 3
+                          ? '3rd'
+                          : `${g}th`}
                 </button>
               ))}
               <span className="text-xs font-bold text-slate-500 self-center ml-1">

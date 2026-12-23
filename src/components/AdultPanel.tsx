@@ -121,7 +121,7 @@ export function AdultPanel({
   const handleExportJson = () => {
     const payload = {
       exportedAt: new Date().toISOString(),
-      curriculumStandard: 'MINEDU CNEB Primaria (2do-5to) - Resuelve problemas de cantidad',
+      curriculumStandard: 'MINEDU CNEB Primaria (1ro-6to) - Resuelve problemas de cantidad',
       rubricScale: 'MINEDU CNEB (C/B/A/AD) + Parent Tier (Inicial/Básico/Intermedio/Avanzado)',
       summary: metrics,
       competencyReport: report,
@@ -371,8 +371,8 @@ export function AdultPanel({
                         language
                       )}`
                     : language === 'es'
-                      ? `Resumen consolidado · ${scopedProfiles.length} estudiantes (2.°–5.° Primaria)`
-                      : `Consolidated overview · ${scopedProfiles.length} students (Grades 2–5)`}
+                      ? `Resumen consolidado · ${scopedProfiles.length} estudiantes (1.°–6.° Primaria)`
+                      : `Consolidated overview · ${scopedProfiles.length} students (Grades 1–6)`}
                 </div>
                 <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900">
                   {singleProfile

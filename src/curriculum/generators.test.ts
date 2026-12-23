@@ -29,7 +29,7 @@ function seededRng(seed: number): () => number {
 }
 
 describe('MINEDU Bilingual Curriculum Generators (10+ Randomized Matific Challenges)', () => {
-  const grades: Grade[] = [2, 3, 4, 5];
+  const grades: Grade[] = [1, 2, 3, 4, 5, 6];
   const zones: ZoneId[] = [
     'bodega',
     'metropolitano',
@@ -79,6 +79,9 @@ describe('MINEDU Bilingual Curriculum Generators (10+ Randomized Matific Challen
           if (c.maxPlace === 'UM') {
             expect(c.cardPool).toContain(Math.floor(c.targetNumber / 1000) * 1000);
           }
+        }
+        if (grade === 1) {
+          expect(c.targetNumber).toBeLessThanOrEqual(55);
         }
         if (grade === 2) {
           expect(c.targetNumber).toBeLessThanOrEqual(99);
@@ -206,7 +209,7 @@ describe('MINEDU Bilingual Curriculum Generators (10+ Randomized Matific Challen
             expect(c.lineTarget!).toBeGreaterThanOrEqual(c.lineMin!);
             expect(c.lineTarget!).toBeLessThanOrEqual(c.lineMax!);
             if (grade === 4) expect(c.lineFormat).toBe('fraction');
-            if (grade === 5) expect(c.lineFormat).toBe('decimal');
+            if (grade >= 5) expect(c.lineFormat).toBe('decimal');
           } else if (sub === 'balance_scale') {
             expect(c.balanceTargetValue!).toBeGreaterThan(0);
             expect(c.balanceWeights!.length).toBeGreaterThanOrEqual(3);
@@ -255,13 +258,15 @@ describe('MINEDU Bilingual Curriculum Generators (10+ Randomized Matific Challen
     }
   });
 
-  it('maps placement check scores to MINEDU grades 2-5', () => {
-    expect(PLACEMENT_QUESTIONS).toHaveLength(4);
-    expect(recommendGradeFromPlacement(0)).toBe(2);
-    expect(recommendGradeFromPlacement(1)).toBe(2);
-    expect(recommendGradeFromPlacement(2)).toBe(3);
-    expect(recommendGradeFromPlacement(3)).toBe(4);
-    expect(recommendGradeFromPlacement(4)).toBe(5);
+  it('maps placement check scores to MINEDU grades 1-6', () => {
+    expect(PLACEMENT_QUESTIONS).toHaveLength(6);
+    expect(recommendGradeFromPlacement(0)).toBe(1);
+    expect(recommendGradeFromPlacement(1)).toBe(1);
+    expect(recommendGradeFromPlacement(2)).toBe(2);
+    expect(recommendGradeFromPlacement(3)).toBe(3);
+    expect(recommendGradeFromPlacement(4)).toBe(4);
+    expect(recommendGradeFromPlacement(5)).toBe(5);
+    expect(recommendGradeFromPlacement(6)).toBe(6);
   });
 
   it('activates Elf on the Shelf notes only from Dec 1 through Dec 24 and turns off on Dec 25', () => {

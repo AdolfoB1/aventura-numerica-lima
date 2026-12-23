@@ -194,7 +194,12 @@ export function normalizeAdaptiveLevel(
 }
 
 export function normalizeProfile(raw: Partial<StudentProfile>): StudentProfile {
-  const grade = (raw.grade === 2 || raw.grade === 3 || raw.grade === 4 || raw.grade === 5
+  const grade = (raw.grade === 1 ||
+  raw.grade === 2 ||
+  raw.grade === 3 ||
+  raw.grade === 4 ||
+  raw.grade === 5 ||
+  raw.grade === 6
     ? raw.grade
     : 3) as Grade;
   const companion = VALID_COMPANIONS.includes(raw.companion as CompanionId)

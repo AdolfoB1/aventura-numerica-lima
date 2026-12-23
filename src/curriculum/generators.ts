@@ -245,8 +245,8 @@ export function generateBase10Challenge(
   const mode = forcedMode || modeCycle[indexInMission % modeCycle.length];
 
   if (mode === 'decompose_cards') {
-    if (grade === 2) {
-      const d = randInt(2, 9, rng);
+    if (grade <= 2) {
+      const d = grade === 1 ? randInt(1, 4, rng) : randInt(2, 9, rng);
       const u = randInt(1, 9, rng);
       const target = d * 10 + u;
       const words = numberToWords(target);
@@ -269,7 +269,7 @@ export function generateBase10Challenge(
         cardPool: pool,
         capacity: 'comunica',
         umcFocus: 'valor_posicional',
-        mineduCode: 'C3-2G-VP-DESC',
+        mineduCode: `C3-${grade}G-VP-DESC`,
         prompt: {
           es: `El bus lleva "${words.es}" (${target}) pasajeros. Arrastra las tarjetas de valor posicional para descomponerlo.`,
           en: `The bus carries "${words.en}" (${target}) riders. Drag the place-value cards to decompose it.`,
@@ -341,8 +341,8 @@ export function generateBase10Challenge(
       };
     }
 
-    // Grades 4 & 5: Thousands with zero placeholders
-    const um = randInt(1, grade === 4 ? 5 : 8, rng);
+    // Grades 4, 5 & 6: Thousands with zero placeholders
+    const um = randInt(1, grade === 4 ? 5 : grade === 5 ? 8 : 9, rng);
     const zeroKind = pick(['c_zero', 'd_zero', 'both_zero'] as const, rng);
     const c = zeroKind === 'c_zero' || zeroKind === 'both_zero' ? 0 : randInt(1, 8, rng);
     const d = zeroKind === 'd_zero' || zeroKind === 'both_zero' ? 0 : randInt(1, 8, rng);
@@ -370,7 +370,7 @@ export function generateBase10Challenge(
       cardPool: pool,
       capacity: 'comunica',
       umcFocus: 'valor_posicional',
-      mineduCode: grade === 4 ? 'C4-4G-VP-DESC' : 'C5-5G-VP-DESC',
+      mineduCode: grade === 4 ? 'C4-4G-VP-DESC' : `C5-${grade}G-VP-DESC`,
       prompt: {
         es: `El contador marcó "${words.es}" viajes. Arrastra las tarjetas de valor posicional a cada columna (¡no olvides los ceros!).`,
         en: `The counter showed "${words.en}" trips. Drag the place-value cards into each column (watch the zeros!).`,
@@ -391,8 +391,15 @@ export function generateBase10Challenge(
   }
 
   if (mode === 'build') {
-    if (grade === 2) {
-      const target = difficulty === 1 ? randInt(14, 49, rng) : randInt(51, 98, rng);
+    if (grade <= 2) {
+      const target =
+        grade === 1
+          ? difficulty === 1
+            ? randInt(11, 29, rng)
+            : randInt(21, 49, rng)
+          : difficulty === 1
+            ? randInt(14, 49, rng)
+            : randInt(51, 98, rng);
       const d = Math.floor(target / 10);
       const u = target % 10;
       const words = numberToWords(target);
@@ -408,7 +415,7 @@ export function generateBase10Challenge(
         targetNumber: target,
         capacity: 'comunica',
         umcFocus: 'valor_posicional',
-        mineduCode: 'C3-2G-VP',
+        mineduCode: `C3-${grade}G-VP`,
         prompt: {
           es: `El bus del Metropolitano lleva "${words.es}" pasajeros. Arrastra bloques Base Diez para armar el ${target}.`,
           en: `The Metropolitano bus carries "${words.en}" passengers. Drag Base-Ten blocks to build ${target}.`,
@@ -472,7 +479,7 @@ export function generateBase10Challenge(
       };
     }
 
-    const um = randInt(1, grade === 4 ? 4 : 6, rng);
+    const um = randInt(1, grade === 4 ? 4 : grade === 5 ? 6 : 9, rng);
     const zeroPattern = pick(['c_and_d', 'only_c', 'only_d'] as const, rng);
     const c = zeroPattern === 'c_and_d' || zeroPattern === 'only_c' ? 0 : randInt(1, 7, rng);
     const d = zeroPattern === 'c_and_d' || zeroPattern === 'only_d' ? 0 : randInt(1, 8, rng);
@@ -492,7 +499,7 @@ export function generateBase10Challenge(
       highlightsZeroPlaceholder: true,
       capacity: 'comunica',
       umcFocus: 'valor_posicional',
-      mineduCode: grade === 4 ? 'C4-4G-VP' : 'C5-5G-VP',
+      mineduCode: grade === 4 ? 'C4-4G-VP' : `C5-${grade}G-VP`,
       prompt: {
         es: `El tablero anuncia "${words.es}" boletos vendidos hoy. Arrastra bloques sin olvidar las posiciones vacías.`,
         en: `The board announces "${words.en}" tickets sold today. Drag blocks carefully with zero placeholders.`,
@@ -513,11 +520,11 @@ export function generateBase10Challenge(
   }
 
   if (mode === 'regroup_add') {
-    if (grade === 2) {
-      const aTens = randInt(1, 4, rng);
-      const bTens = randInt(1, 3, rng);
-      const aOnes = randInt(5, 9, rng);
-      const bOnes = randInt(11 - aOnes, 9, rng);
+    if (grade <= 2) {
+      const aTens = grade === 1 ? randInt(1, 2, rng) : randInt(1, 4, rng);
+      const bTens = grade === 1 ? randInt(0, 1, rng) : randInt(1, 3, rng);
+      const aOnes = grade === 1 ? randInt(2, 6, rng) : randInt(5, 9, rng);
+      const bOnes = grade === 1 ? randInt(2, 5, rng) : randInt(11 - aOnes, 9, rng);
       const a = aTens * 10 + aOnes;
       const b = bTens * 10 + bOnes;
       const target = a + b;
@@ -535,7 +542,7 @@ export function generateBase10Challenge(
         targetNumber: target,
         capacity: 'estrategias',
         umcFocus: 'canje',
-        mineduCode: 'C3-2G-CANJE-ADD',
+        mineduCode: `C3-${grade}G-CANJE-ADD`,
         prompt: {
           es: `Subieron ${a} personas en la estación Central y luego ${b} en Javier Prado. Arrastra bloques para calcular ${a} + ${b}.`,
           en: `${a} riders boarded at Central station and ${b} more at Javier Prado. Drag blocks to find ${a} + ${b}.`,
@@ -616,7 +623,7 @@ export function generateBase10Challenge(
       targetNumber: target,
       capacity: 'estrategias',
       umcFocus: 'canje',
-      mineduCode: grade === 4 ? 'C4-4G-CANJE-ADD' : 'C5-5G-CANJE-ADD',
+      mineduCode: grade === 4 ? 'C4-4G-CANJE-ADD' : `C5-${grade}G-CANJE-ADD`,
       prompt: {
         es: `Dos rutas de Lima transportaron ${a} y ${b} pasajeros. Arrastra bloques para armar el total (${a} + ${b}).`,
         en: `Two Lima bus lines carried ${a} and ${b} riders. Drag blocks to build the total (${a} + ${b}).`,
@@ -637,11 +644,11 @@ export function generateBase10Challenge(
   }
 
   // mode === 'regroup_sub'
-  if (grade === 2) {
-    const aT = randInt(4, 8, rng);
-    const bT = randInt(1, aT - 2, rng);
-    const aU = randInt(0, 4, rng);
-    const bU = randInt(aU + 2, 9, rng);
+  if (grade <= 2) {
+    const aT = grade === 1 ? randInt(2, 4, rng) : randInt(4, 8, rng);
+    const bT = grade === 1 ? randInt(0, 1, rng) : randInt(1, aT - 2, rng);
+    const aU = grade === 1 ? randInt(3, 8, rng) : randInt(0, 4, rng);
+    const bU = grade === 1 ? randInt(1, Math.max(1, aU - 1), rng) : randInt(aU + 2, 9, rng);
     const a = aT * 10 + aU;
     const b = bT * 10 + bU;
     const target = a - b;
@@ -659,7 +666,7 @@ export function generateBase10Challenge(
       targetNumber: target,
       capacity: 'estrategias',
       umcFocus: 'canje',
-      mineduCode: 'C3-2G-CANJE-SUB',
+      mineduCode: `C3-${grade}G-CANJE-SUB`,
       prompt: {
         es: `Había ${a} pasajeros en el bus y bajaron ${b}. Arma con bloques cuántos quedan (${a} − ${b}).`,
         en: `There were ${a} passengers on the bus and ${b} got off. Build with blocks how many remain (${a} − ${b}).`,
@@ -717,7 +724,7 @@ export function generateBase10Challenge(
     };
   }
 
-  const a = pick(grade === 4 ? [1000, 2000, 3000] : [2000, 3000, 4000], rng);
+  const a = pick(grade === 4 ? [1000, 2000, 3000] : grade === 5 ? [2000, 3000, 4000] : [3000, 4000, 5000], rng);
   const b = randInt(325, a - 415, rng);
   const target = a - b;
   return {
@@ -735,7 +742,7 @@ export function generateBase10Challenge(
     highlightsZeroPlaceholder: true,
     capacity: 'argumenta',
     umcFocus: 'canje',
-    mineduCode: grade === 4 ? 'C4-4G-CANJE-ZERO' : 'C5-5G-CANJE-ZERO',
+    mineduCode: grade === 4 ? 'C4-4G-CANJE-ZERO' : `C5-${grade}G-CANJE-ZERO`,
     prompt: {
       es: `Reto maestro del canje con ceros: calcula ${a} − ${b} y arma el resultado arrastrando bloques.`,
       en: `Master zero-regrouping challenge: calculate ${a} − ${b} and build the answer with Base-Ten blocks.`,
@@ -836,7 +843,7 @@ function attachPaevInteraction(
 }
 
 function makeOperatorChoices(grade: Grade): PaevOperator[] {
-  if (grade === 2) return ['+', '−'];
+  if (grade <= 2) return ['+', '−'];
   if (grade === 3 || grade === 4) return ['+', '−', '×'];
   return ['+', '−', '×', '÷'];
 }
@@ -861,11 +868,11 @@ export function generatePaevChallenge(
   ];
   const chosenMode = forcedInteraction || interactionCycle[indexInMission % interactionCycle.length];
 
-  if (grade === 2) {
+  if (grade <= 2) {
     const variant = indexInMission % 3;
     if (variant === 0) {
-      const a = randInt(14, 38, rng);
-      const b = randInt(12, 35, rng);
+      const a = grade === 1 ? randInt(4, 11, rng) : randInt(14, 38, rng);
+      const b = grade === 1 ? randInt(3, 9, rng) : randInt(12, 35, rng);
       const ans = a + b;
       const base: PaevChallenge = {
         id: nextId('paev'),
@@ -876,7 +883,7 @@ export function generatePaevChallenge(
         paevCategory: 'combinacion',
         capacity: 'traduce',
         umcFocus: 'paev',
-        mineduCode: 'C3-2G-PAEV-COMB',
+        mineduCode: `C3-${grade}G-PAEV-COMB`,
         prompt: {
           es: 'Lee la historia del Parque de las Leyendas y resuelve.',
           en: 'Read the Parque de las Leyendas story and solve.',
@@ -1670,9 +1677,12 @@ export function generateBodegaChallenge(
   if (mode === 'price_sort') {
     let prices: number[];
     const allowCents = grade >= 4;
-    if (grade === 2) {
-      const base = randInt(5, 22, rng);
-      prices = [base * 100, (base + randInt(3, 6, rng)) * 100, (base + randInt(9, 14, rng)) * 100, (base + randInt(17, 24, rng)) * 100];
+    if (grade <= 2) {
+      const base = grade === 1 ? randInt(2, 9, rng) : randInt(5, 22, rng);
+      prices =
+        grade === 1
+          ? [base * 100, (base + 2) * 100, (base + 5) * 100, (base + 8) * 100]
+          : [base * 100, (base + randInt(3, 6, rng)) * 100, (base + randInt(9, 14, rng)) * 100, (base + randInt(17, 24, rng)) * 100];
     } else if (grade === 3) {
       const base = randInt(15, 45, rng);
       prices = [base * 100, (base + randInt(6, 12, rng)) * 100, (base + randInt(16, 25, rng)) * 100, (base + randInt(30, 44, rng)) * 100];
@@ -1713,7 +1723,7 @@ export function generateBodegaChallenge(
       expectedOrderIds,
       capacity: 'comunica',
       umcFocus: grade >= 4 ? 'fracciones_decimales' : 'valor_posicional',
-      mineduCode: grade >= 5 ? 'C5-5G-DEC-SORT' : grade === 4 ? 'C4-4G-SOLES-SORT' : `C${grade === 2 ? 3 : 4}-${grade}G-SOLES-SORT`,
+      mineduCode: grade >= 5 ? `C5-${grade}G-DEC-SORT` : grade === 4 ? 'C4-4G-SOLES-SORT' : `C${grade <= 2 ? 3 : 4}-${grade}G-SOLES-SORT`,
       prompt: {
         es: `En ${place.es} se mezclaron las etiquetas. Arrastra los 4 productos de MENOR a MAYOR precio.`,
         en: `Price tags got mixed up at ${place.en}. Drag the 4 items from LOWEST to HIGHEST price.`,
@@ -1745,11 +1755,11 @@ export function generateBodegaChallenge(
     let d1: number;
     let d2: number;
 
-    if (grade === 2) {
-      p1 = randInt(5, 18, rng) * 100;
-      p2 = randInt(6, 19, rng) * 100;
-      d1 = p1 + 300;
-      d2 = p2 + 400;
+    if (grade <= 2) {
+      p1 = (grade === 1 ? randInt(2, 8, rng) : randInt(5, 18, rng)) * 100;
+      p2 = (grade === 1 ? randInt(3, 9, rng) : randInt(6, 19, rng)) * 100;
+      d1 = p1 + (grade === 1 ? 200 : 300);
+      d2 = p2 + (grade === 1 ? 300 : 400);
     } else if (grade === 3) {
       p1 = randInt(12, 34, rng) * 100;
       p2 = randInt(15, 38, rng) * 100;
@@ -1798,7 +1808,7 @@ export function generateBodegaChallenge(
       requiredItemCount: 2,
       capacity: 'estrategias',
       umcFocus: grade >= 4 ? 'fracciones_decimales' : 'canje',
-      mineduCode: `C${grade === 2 ? 3 : grade === 5 ? 5 : 4}-${grade}G-CART`,
+      mineduCode: `C${grade <= 2 ? 3 : grade >= 5 ? 5 : 4}-${grade}G-CART`,
       prompt: {
         es: `En ${place.es} tienes exactamente ${formatSoles(targetCents)}. Arrastra al carrito los productos que sumen ese monto exacto.`,
         en: `At ${place.en} you have exactly ${formatSoles(targetCents)}. Drag the products into the cart that add up to that exact total.`,
@@ -1819,10 +1829,17 @@ export function generateBodegaChallenge(
   }
 
   // Submodes C & D: pay_exact & give_change (Draggable bills & coins onto tray)
-  if (grade === 2) {
-    const priceSoles = mode === 'pay_exact' ? randInt(7, 38, rng) : randInt(6, 17, rng);
+  if (grade <= 2) {
+    const priceSoles =
+      grade === 1
+        ? mode === 'pay_exact'
+          ? randInt(3, 18, rng)
+          : randInt(3, 9, rng)
+        : mode === 'pay_exact'
+          ? randInt(7, 38, rng)
+          : randInt(6, 17, rng);
     const priceCents = priceSoles * 100;
-    const paidCents = mode === 'give_change' ? 2000 : undefined;
+    const paidCents = mode === 'give_change' ? (grade === 1 ? 1000 : 2000) : undefined;
     const targetCents = mode === 'give_change' ? paidCents! - priceCents : priceCents;
 
     return {
@@ -1841,7 +1858,7 @@ export function generateBodegaChallenge(
       allowCents: false,
       capacity: 'estrategias',
       umcFocus: 'valor_posicional',
-      mineduCode: 'C3-2G-SOLES',
+      mineduCode: `C3-${grade}G-SOLES`,
       prompt:
         mode === 'pay_exact'
           ? {
@@ -2047,7 +2064,7 @@ export function generateFractionMentalChallenge(
   rng: Rng = Math.random,
   forcedSubmode?: FractionMentalChallenge['submode']
 ): FractionMentalChallenge {
-  if (grade === 2) {
+  if (grade <= 2) {
     const cycle: FractionMentalChallenge['submode'][] = [
       'array_builder',
       'equal_sharing',
@@ -2057,7 +2074,7 @@ export function generateFractionMentalChallenge(
     const sub = forcedSubmode || cycle[indexInMission % cycle.length];
 
     if (sub === 'array_builder') {
-      const cols = randInt(3, 7, rng);
+      const cols = grade === 1 ? randInt(2, 5, rng) : randInt(3, 7, rng);
       const ans = cols * 2;
       return {
         id: nextId('fm-arr'),
@@ -2692,11 +2709,26 @@ export function generateMatificLabChallenge(
    * A) INTERACTIVE NUMBER LINE (MINEDU grade-specific: naturals -> fractions -> decimals)
    * ------------------------------------------------------------------------ */
   if (submode === 'number_line') {
-    if (grade === 2) {
-      // Jumps on 0..100 line (+10, +1, -1) for natural addition/subtraction
+    if (grade <= 2) {
+      // Jumps on 0..50 (G1) or 0..100 (G2) line (+10, +1, -1) for natural addition/subtraction
       const isAdd = rng() > 0.35;
-      const start = isAdd ? randInt(12, 55, rng) : randInt(42, 88, rng);
-      const delta = isAdd ? randInt(11, Math.min(34, 95 - start), rng) : randInt(11, Math.min(32, start - 5), rng);
+      const lineMax = grade === 1 ? 50 : 100;
+      const start =
+        grade === 1
+          ? isAdd
+            ? randInt(5, 25, rng)
+            : randInt(18, 42, rng)
+          : isAdd
+            ? randInt(12, 55, rng)
+            : randInt(42, 88, rng);
+      const delta =
+        grade === 1
+          ? isAdd
+            ? randInt(4, Math.min(18, lineMax - 3 - start), rng)
+            : randInt(4, Math.min(14, start - 3), rng)
+          : isAdd
+            ? randInt(11, Math.min(34, 95 - start), rng)
+            : randInt(11, Math.min(32, start - 5), rng);
       const target = isAdd ? start + delta : start - delta;
       return {
         id: nextId('ml-nl'),
@@ -2707,7 +2739,7 @@ export function generateMatificLabChallenge(
         difficulty,
         submode: 'number_line',
         lineMin: 0,
-        lineMax: 100,
+        lineMax,
         lineStep: 1,
         lineStart: start,
         lineTarget: target,
@@ -2716,7 +2748,7 @@ export function generateMatificLabChallenge(
         lineMarkerEmoji: markerByZone[zoneId],
         capacity: 'estrategias',
         umcFocus: 'canje',
-        mineduCode: 'C3-2G-RECTA-SALTO',
+        mineduCode: `C3-${grade}G-RECTA-SALTO`,
         prompt: isAdd
           ? {
               es: `El marcador parte en ${start}. Avanza ${delta} lugares en la recta numérica (${start} + ${delta}).`,
@@ -2909,7 +2941,7 @@ export function generateMatificLabChallenge(
         balanceWeights: weights,
         capacity: 'estrategias',
         umcFocus: 'fracciones_decimales',
-        mineduCode: grade === 4 ? 'C4-4G-BAL-SOLES' : 'C5-5G-BAL-DEC',
+        mineduCode: grade === 4 ? 'C4-4G-BAL-SOLES' : `C5-${grade}G-BAL-DEC`,
         prompt: {
           es: `Equilibra la balanza de pagos: arrastra monedas y billetes al platillo derecho hasta igualar ${formatSoles(targetCents)}.`,
           en: `Balance the payment scale: drag coins and bills onto the right pan to match ${formatSoles(targetCents)}.`,
@@ -3001,7 +3033,7 @@ export function generateMatificLabChallenge(
         balanceWeights: p.chips,
         capacity: 'argumenta',
         umcFocus: 'fracciones_decimales',
-        mineduCode: grade === 4 ? 'C4-4G-BAL-FRAC' : 'C5-5G-BAL-FRAC',
+        mineduCode: grade === 4 ? 'C4-4G-BAL-FRAC' : `C5-${grade}G-BAL-FRAC`,
         prompt: {
           es: `¡Equilibra la balanza de fracciones! Arrastra fichas fraccionarias al platillo derecho para igualar ${p.leftLabel}.`,
           en: `Balance the fraction scale! Drag fraction chips onto the right pan to equal ${p.leftLabel}.`,
@@ -3026,9 +3058,9 @@ export function generateMatificLabChallenge(
     let targetValue: number;
     let weights: BalanceWeightChip[];
 
-    if (grade === 2) {
-      const a = randInt(12, 28, rng);
-      const b = randInt(7, 19, rng);
+    if (grade <= 2) {
+      const a = grade === 1 ? randInt(4, 12, rng) : randInt(12, 28, rng);
+      const b = grade === 1 ? randInt(3, 9, rng) : randInt(7, 19, rng);
       targetValue = a + b;
       leftLabel = `${a} + ${b}`;
       weights = [
@@ -3089,7 +3121,7 @@ export function generateMatificLabChallenge(
       balanceWeights: weights,
       capacity: 'estrategias',
       umcFocus: 'canje',
-      mineduCode: `C${grade === 2 ? 3 : grade === 5 ? 5 : 4}-${grade}G-BAL-EQ`,
+      mineduCode: `C${grade <= 2 ? 3 : grade >= 5 ? 5 : 4}-${grade}G-BAL-EQ`,
       prompt: {
         es: `Equilibra la balanza: calcula ${leftLabel} y arrastra pesas al platillo derecho hasta nivelarla.`,
         en: `Balance the scale: calculate ${leftLabel} and drag weights onto the right pan until it is level.`,
@@ -3112,7 +3144,7 @@ export function generateMatificLabChallenge(
   /* --------------------------------------------------------------------------
    * C) BUCKET SORT (Drag & Drop classification aligned to MINEDU grade!)
    * ------------------------------------------------------------------------ */
-  if (grade === 2) {
+  if (grade <= 2) {
     const evenOdd = rng() > 0.45;
     if (evenOdd) {
       const evens = shuffle([12, 18, 24, 36, 42, 58, 64, 70, 86], rng).slice(0, 3);
@@ -3973,9 +4005,9 @@ function generateThemedLimaPaevChallenge(
   ];
   const chosenMode = forcedInteraction || modeCycle[indexInMission % modeCycle.length];
 
-  if (grade === 2) {
-    const start = randInt(15, 45, rng);
-    const added = randInt(9, 26, rng);
+  if (grade <= 2) {
+    const start = grade === 1 ? randInt(6, 18, rng) : randInt(15, 45, rng);
+    const added = grade === 1 ? randInt(3, 10, rng) : randInt(9, 26, rng);
     const ans = start + added;
     const base: PaevChallenge = {
       id: nextId(cfg.idPrefix),
@@ -3986,7 +4018,7 @@ function generateThemedLimaPaevChallenge(
       paevCategory: 'cambio',
       capacity: 'traduce',
       umcFocus: 'paev',
-      mineduCode: `C3-2G-PAEV-${cfg.codeTag}`,
+      mineduCode: `C3-${grade}G-PAEV-${cfg.codeTag}`,
       prompt: cfg.g2.prompt,
       story: cfg.g2.story(n1, start, added),
       question: cfg.g2.question(n1),
@@ -4469,9 +4501,9 @@ function generateArenalesPaevChallenge(
   ];
   const chosenMode = forcedInteraction || modeCycle[indexInMission % modeCycle.length];
 
-  if (grade === 2) {
-    const start = randInt(16, 44, rng);
-    const added = randInt(9, 25, rng);
+  if (grade <= 2) {
+    const start = grade === 1 ? randInt(6, 18, rng) : randInt(16, 44, rng);
+    const added = grade === 1 ? randInt(3, 10, rng) : randInt(9, 25, rng);
     const ans = start + added;
     const base: PaevChallenge = {
       id: nextId('arn-paev'),
@@ -4482,7 +4514,7 @@ function generateArenalesPaevChallenge(
       paevCategory: 'cambio',
       capacity: 'traduce',
       umcFocus: 'paev',
-      mineduCode: 'C3-2G-PAEV-ARENALES',
+      mineduCode: `C3-${grade}G-PAEV-ARENALES`,
       prompt: {
         es: 'Resuelve este reto de coleccionables en el Centro Comercial Arenales.',
         en: 'Solve this collectibles quest at Centro Comercial Arenales.',
@@ -4875,7 +4907,7 @@ export function generateZoneSlotChallenge(
       () => generateMatificLabChallenge('cocina', grade, difficulty, 'number_line', rng),
       () => generateMatificLabChallenge('cocina', grade, difficulty, 'bucket_sort', rng),
       () =>
-        grade === 5
+        grade >= 5
           ? generateFractionMentalChallenge(grade, difficulty, slotIndex, rng, 'mental_choice')
           : generateMatificLabChallenge('cocina', grade, difficulty, 'balance_scale', rng),
     ];
@@ -4977,6 +5009,15 @@ export interface PlacementQuestion {
 
 export const PLACEMENT_QUESTIONS: PlacementQuestion[] = [
   {
+    gradeTarget: 1,
+    prompt: {
+      es: 'Tienes 7 figuritas y te regalan 5 más. ¿Cuántas figuritas tienes ahora?',
+      en: 'You have 7 stickers and get 5 more. How many stickers do you have now?',
+    },
+    options: ['10', '11', '12', '13'],
+    correctIndex: 2,
+  },
+  {
     gradeTarget: 2,
     prompt: {
       es: 'En la bodega compras un pan de S/ 14 y un jugo de S/ 8. ¿Cuánto pagas en total?',
@@ -5012,11 +5053,22 @@ export const PLACEMENT_QUESTIONS: PlacementQuestion[] = [
     options: ['S/ 8.40', 'S/ 7.40', 'S/ 7.60', 'S/ 8.60'],
     correctIndex: 1,
   },
+  {
+    gradeTarget: 6,
+    prompt: {
+      es: 'Compras 3 entradas de S/ 14.50 cada una y pagas con S/ 50.00. ¿Cuánto vuelto recibes?',
+      en: 'You buy 3 tickets at S/ 14.50 each and pay with S/ 50.00. How much change do you get?',
+    },
+    options: ['S/ 6.50', 'S/ 7.50', 'S/ 5.50', 'S/ 8.50'],
+    correctIndex: 0,
+  },
 ];
 
 export function recommendGradeFromPlacement(score: number): Grade {
-  if (score <= 1) return 2;
-  if (score === 2) return 3;
-  if (score === 3) return 4;
-  return 5;
+  if (score <= 1) return 1;
+  if (score === 2) return 2;
+  if (score === 3) return 3;
+  if (score === 4) return 4;
+  if (score === 5) return 5;
+  return 6;
 }

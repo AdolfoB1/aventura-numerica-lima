@@ -13,17 +13,21 @@ export function formatSoles(cents: number): string {
 }
 
 export const GRADE_LABELS: Record<Grade, BilingualText> = {
+  1: { es: '1.° Grado (6 años)', en: '1st Grade (Age 6)' },
   2: { es: '2.° Grado (7 años)', en: '2nd Grade (Age 7)' },
   3: { es: '3.° Grado (8 años)', en: '3rd Grade (Age 8)' },
   4: { es: '4.° Grado (9 años)', en: '4th Grade (Age 9)' },
   5: { es: '5.° Grado (10 años)', en: '5th Grade (Age 10)' },
+  6: { es: '6.° Grado (12 años)', en: '6th Grade (Age 12)' },
 };
 
 export const GRADE_SHORT: Record<Grade, BilingualText> = {
+  1: { es: '1.° Primaria', en: '1st Grade' },
   2: { es: '2.° Primaria', en: '2nd Grade' },
   3: { es: '3.° Primaria', en: '3rd Grade' },
   4: { es: '4.° Primaria', en: '4th Grade' },
   5: { es: '5.° Primaria', en: '5th Grade' },
+  6: { es: '6.° Primaria', en: '6th Grade' },
 };
 
 export const CAPACITY_LABELS: Record<MineduCapacity, BilingualText> = {
@@ -70,8 +74,8 @@ export const UI_TEXT = {
     en: 'My Math Adventure',
   },
   tagline: {
-    es: 'Aprende aritmética jugando · Currícula MINEDU (7–10 años)',
-    en: 'Learn arithmetic by playing · MINEDU Curriculum (Ages 7–10)',
+    es: 'Aprende aritmética jugando · Currícula MINEDU (6–12 años)',
+    en: 'Learn arithmetic by playing · MINEDU Curriculum (Ages 6–12)',
   },
   welcomeTitle: {
     es: '¡Hola, explorador!',
@@ -174,16 +178,16 @@ export const UI_TEXT = {
     en: 'Start adventure!',
   },
   takePlacement: {
-    es: '¿No sabes tu grado? Haz un mini reto de 4 preguntas',
-    en: 'Not sure? Take a quick 4-question check',
+    es: '¿No sabes tu grado? Haz un mini reto de 6 preguntas',
+    en: 'Not sure? Take a quick 6-question check',
   },
   placementTitle: {
     es: 'Mini Diagnóstico Rápido',
     en: 'Quick Placement Check',
   },
   placementDesc: {
-    es: 'Responde 4 preguntas cortas para recomendarte el mejor nivel.',
-    en: 'Answer 4 short questions so we can pick the best grade level for you.',
+    es: 'Responde 6 preguntas cortas para recomendarte el mejor nivel.',
+    en: 'Answer 6 short questions so we can pick the best grade level for you.',
   },
   placementRecommended: {
     es: 'Grado recomendado:',

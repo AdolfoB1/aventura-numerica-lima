@@ -331,8 +331,8 @@ export function App() {
         <div>
           🇵🇪 {pickText(UI_TEXT.appName, settings.language)} ·{' '}
           {settings.language === 'es'
-            ? 'MINEDU Primaria (2.°–5.°)'
-            : 'MINEDU Elementary (Grades 2–5)'}{' '}
+            ? 'MINEDU Primaria (1.°–6.°)'
+            : 'MINEDU Elementary (Grades 1–6)'}{' '}
           · Local-First PWA
         </div>
         <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100/80 border border-amber-200 text-amber-800 font-bold text-[11px]">
