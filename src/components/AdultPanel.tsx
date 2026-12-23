@@ -4,13 +4,19 @@ import {
   Award,
   BarChart3,
   BookOpen,
+  Calendar,
   CheckCircle2,
+  Clock,
   Compass,
   Download,
   FileJson,
+  Layers,
   Lock,
+  Minus,
   Play,
+  Plus,
   Printer,
+  RotateCcw,
   Target,
   Trash2,
   TrendingUp,
@@ -55,6 +61,12 @@ import {
   computePisaReadinessReport,
   PISA_TIER_STYLES,
 } from '../curriculum/pisaReadiness';
+import {
+  ADHERENCE_STATUS_STYLES,
+  computeGroupAdherenceSummary,
+  RECOMMENDED_ZONE_BY_COMPETENCY,
+} from '../curriculum/adherence';
+import { computeLongTermConsistency } from '../curriculum/schoolYear';
 import { COMPLEXITY_META } from '../curriculum/adaptive';
 import { AvatarBadge } from './AvatarBadge';
 
@@ -62,6 +74,7 @@ interface AdultPanelProps {
   profiles: StudentProfile[];
   language: Language;
   onDeleteProfile: (id: string) => void;
+  onUpdateWeeklyGoal?: (profileId: string, goal: number) => void;
   onLaunchRecommendedZone?: (
     profileId: string,
     zoneId: ZoneId,
@@ -74,6 +87,7 @@ export function AdultPanel({
   profiles,
   language,
   onDeleteProfile,
+  onUpdateWeeklyGoal,
   onLaunchRecommendedZone,
   onBack,
 }: AdultPanelProps) {
@@ -102,6 +116,16 @@ export function AdultPanel({
   const pisaReport = useMemo(
     () => computePisaReadinessReport(scopedProfiles, report),
     [scopedProfiles, report]
+  );
+  const allAdherence = useMemo(() => computeGroupAdherenceSummary(profiles), [profiles]);
+  const scopedAdherence = useMemo(
+    () => computeGroupAdherenceSummary(scopedProfiles),
+    [scopedProfiles]
+  );
+  const singleAdherence = singleProfile ? scopedAdherence.byProfileId[singleProfile.id] : null;
+  const singleLongTerm = useMemo(
+    () => (singleProfile ? computeLongTermConsistency(singleProfile) : null),
+    [singleProfile]
   );
 
   const scopedCapacityStats = useMemo(() => {
@@ -161,6 +185,7 @@ export function AdultPanel({
       methodologyNote:
         'Los puntajes 0-100, códigos internos mineduCode, umbrales UMC y el índice Pre-PISA son heurísticas propias de este piloto y no constituyen conversiones ni puntajes oficiales del MINEDU ni de la OCDE.',
       summary: metrics,
+      adherenceSummary: scopedAdherence,
       competencyReport: report,
       pisaReadiness: pisaReport,
       profiles: scopedProfiles,
@@ -481,6 +506,376 @@ export function AdultPanel({
           </div>
         </div>
       </section>
+
+      {/* Weekly Goal, Adherence Traffic Light & Competency Balance Section */}
+      {scopedProfiles.length > 0 && (
+        <section className="bg-white rounded-3xl p-5 sm:p-6 border-2 border-slate-200 shadow-sm space-y-5">
+          {/* Header + Traffic-Light Summary */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 inline-flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5" />
+                {language === 'es'
+                  ? 'Seguimiento Semanal (Lunes–Domingo)'
+                  : 'Weekly Adherence (Monday–Sunday)'}
+              </span>
+              <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 mt-0.5">
+                {language === 'es'
+                  ? 'Meta de Misiones, Constancia y Balance de Competencias'
+                  : 'Mission Goal, Consistency & Competency Balance'}
+              </h2>
+            </div>
+
+            {singleAdherence ? (
+              <div
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl border-2 text-xs sm:text-sm font-extrabold self-start md:self-auto ${ADHERENCE_STATUS_STYLES[singleAdherence.status].bg} ${ADHERENCE_STATUS_STYLES[singleAdherence.status].text} ${ADHERENCE_STATUS_STYLES[singleAdherence.status].border}`}
+              >
+                <span
+                  className={`w-2.5 h-2.5 rounded-full shrink-0 ${ADHERENCE_STATUS_STYLES[singleAdherence.status].dot}`}
+                />
+                <span>{pickText(singleAdherence.statusLabel, language)}</span>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  {scopedAdherence.onTrackCount}{' '}
+                  {language === 'es' ? 'Al día' : 'On track'}
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
+                  <span className="w-2 h-2 rounded-full bg-amber-500" />
+                  {scopedAdherence.atRiskCount}{' '}
+                  {language === 'es' ? 'En riesgo' : 'At risk'}
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50 text-rose-900 border border-rose-200">
+                  <span className="w-2 h-2 rounded-full bg-rose-500" />
+                  {scopedAdherence.inactiveCount}{' '}
+                  {language === 'es' ? 'Inactivos' : 'Inactive'}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* Left: Weekly Goal Progress, Configurable Goal, Active Days & Effective Minutes */}
+            <div className="lg:col-span-7 space-y-4">
+              {singleProfile && singleAdherence ? (
+                <>
+                  {/* Progress Bar + Editable Goal Stepper */}
+                  <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-bold text-slate-500">
+                          {language === 'es'
+                            ? 'Progreso semanal de misiones'
+                            : 'Weekly mission progress'}
+                        </div>
+                        <div className="font-display text-2xl font-extrabold text-slate-900">
+                          {singleAdherence.missionsThisWeek} / {singleAdherence.weeklyGoal}{' '}
+                          <span className="text-sm font-bold text-slate-500">
+                            {language === 'es' ? 'misiones' : 'missions'} ({singleAdherence.goalProgressPct}%)
+                          </span>
+                        </div>
+                      </div>
+
+                      {onUpdateWeeklyGoal && (
+                        <div className="flex items-center gap-1.5 print:hidden">
+                          <span className="text-[11px] font-bold text-slate-500 mr-1">
+                            {language === 'es' ? 'Meta:' : 'Goal:'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateWeeklyGoal(
+                                singleProfile.id,
+                                Math.max(1, singleAdherence.weeklyGoal - 1)
+                              )
+                            }
+                            disabled={singleAdherence.weeklyGoal <= 1}
+                            aria-label={language === 'es' ? 'Disminuir meta semanal' : 'Decrease weekly goal'}
+                            className="w-8 h-8 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center text-slate-700 cursor-pointer"
+                          >
+                            <Minus className="w-4 h-4" />
+                          </button>
+                          <span className="w-8 text-center font-display font-extrabold text-slate-900">
+                            {singleAdherence.weeklyGoal}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateWeeklyGoal(
+                                singleProfile.id,
+                                Math.min(14, singleAdherence.weeklyGoal + 1)
+                              )
+                            }
+                            disabled={singleAdherence.weeklyGoal >= 14}
+                            aria-label={language === 'es' ? 'Aumentar meta semanal' : 'Increase weekly goal'}
+                            className="w-8 h-8 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-40 flex items-center justify-center text-slate-700 cursor-pointer"
+                          >
+                            <Plus className="w-4 h-4" />
+                          </button>
+                          {singleAdherence.isCustomGoal && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onUpdateWeeklyGoal(
+                                  singleProfile.id,
+                                  singleAdherence.defaultWeeklyGoal
+                                )
+                              }
+                              title={
+                                language === 'es'
+                                  ? `Restaurar sugerido para ${singleProfile.grade}.° grado (${singleAdherence.defaultWeeklyGoal})`
+                                  : `Reset to Grade ${singleProfile.grade} default (${singleAdherence.defaultWeeklyGoal})`
+                              }
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[11px] font-bold cursor-pointer"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              {singleAdherence.defaultWeeklyGoal}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all ${ADHERENCE_STATUS_STYLES[singleAdherence.status].bar}`}
+                        style={{
+                          width: `${Math.min(100, Math.max(singleAdherence.missionsThisWeek > 0 ? 6 : 0, singleAdherence.goalProgressPct))}%`,
+                        }}
+                      />
+                    </div>
+
+                    <p className="text-xs font-semibold text-slate-600">
+                      {pickText(singleAdherence.statusReason, language)}{' '}
+                      <span className="text-slate-400">
+                        ·{' '}
+                        {language === 'es'
+                          ? `Sugerido para ${singleProfile.grade}.° grado: ${singleAdherence.defaultWeeklyGoal} misiones/sem.`
+                          : `Suggested for Grade ${singleProfile.grade}: ${singleAdherence.defaultWeeklyGoal} missions/wk.`}
+                      </span>
+                    </p>
+                    {singleLongTerm && (
+                      <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-extrabold">
+                        <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">
+                          🔥{' '}
+                          {language === 'es'
+                            ? `${singleLongTerm.weeksGoalMet} sem. con meta cumplida`
+                            : `${singleLongTerm.weeksGoalMet} wk(s) meeting goal`}
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-900">
+                          🥇{' '}
+                          {language === 'es'
+                            ? `${singleLongTerm.goldOrHigherZonesCount} zona(s) en Oro/Platino`
+                            : `${singleLongTerm.goldOrHigherZonesCount} Gold/Platinum zone(s)`}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Active Days Strip + Effective Minutes */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="rounded-2xl p-3.5 bg-sky-50/70 border border-sky-200 space-y-2">
+                      <div className="flex items-center justify-between text-xs font-bold text-sky-900">
+                        <span>{language === 'es' ? 'Días activos esta semana' : 'Active days this week'}</span>
+                        <span className="font-display text-base font-extrabold">
+                          {singleAdherence.activeDaysThisWeek} / 7
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-7 gap-1.5">
+                        {singleAdherence.weekDays.map((day) => (
+                          <div
+                            key={day.dateKey}
+                            title={`${day.dateKey}: ${day.missionsCount} ${language === 'es' ? 'misiones' : 'missions'}`}
+                            className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-extrabold border ${
+                              day.active
+                                ? 'bg-emerald-500 text-white border-emerald-600'
+                                : day.isToday
+                                  ? 'bg-white text-sky-800 border-sky-400 ring-1 ring-sky-300'
+                                  : 'bg-white/70 text-slate-400 border-slate-200'
+                            }`}
+                          >
+                            <span>{pickText(day.label, language)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl p-3.5 bg-indigo-50/70 border border-indigo-200 flex flex-col justify-between">
+                      <div className="flex items-center justify-between text-xs font-bold text-indigo-900">
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="w-3.5 h-3.5" />
+                          {language === 'es' ? 'Práctica efectiva' : 'Effective practice'}
+                        </span>
+                        <span className="text-[11px] text-indigo-700">
+                          {language === 'es' ? 'Esta semana' : 'This week'}
+                        </span>
+                      </div>
+                      <div className="mt-1">
+                        <div className="font-display text-2xl font-extrabold text-indigo-950">
+                          {singleAdherence.effectiveMinutesThisWeek}{' '}
+                          <span className="text-sm font-bold text-indigo-700">min</span>
+                        </div>
+                        <div className="text-[11px] font-semibold text-indigo-800/80">
+                          {singleAdherence.daysSinceLastActivity === null
+                            ? language === 'es'
+                              ? 'Sin sesiones previas'
+                              : 'No previous sessions'
+                            : singleAdherence.daysSinceLastActivity === 0
+                              ? language === 'es'
+                                ? 'Última práctica: hoy'
+                                : 'Last practice: today'
+                              : language === 'es'
+                                ? `Última práctica: hace ${singleAdherence.daysSinceLastActivity} día(s)`
+                                : `Last practice: ${singleAdherence.daysSinceLastActivity} day(s) ago`}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                /* Group View Summary */
+                <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-xs font-bold text-slate-500">
+                        {language === 'es'
+                          ? 'Avance semanal consolidado del grupo'
+                          : 'Consolidated group weekly progress'}
+                      </div>
+                      <div className="font-display text-2xl font-extrabold text-slate-900">
+                        {scopedAdherence.totalMissionsThisWeek} / {scopedAdherence.totalWeeklyGoal}{' '}
+                        <span className="text-sm font-bold text-slate-500">
+                          {language === 'es' ? 'misiones' : 'missions'} ({scopedAdherence.groupProgressPct}%)
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-right text-xs font-bold text-slate-600">
+                      <div>
+                        ⏱ {scopedAdherence.totalEffectiveMinutes}{' '}
+                        {language === 'es' ? 'min efectivos' : 'effective min'}
+                      </div>
+                      <div className="text-slate-500">
+                        {language === 'es'
+                          ? `Prom. ${scopedAdherence.avgActiveDays} días activos/est.`
+                          : `Avg. ${scopedAdherence.avgActiveDays} active days/student`}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-sky-500 transition-all"
+                      style={{
+                        width: `${Math.min(100, Math.max(scopedAdherence.totalMissionsThisWeek > 0 ? 6 : 0, scopedAdherence.groupProgressPct))}%`,
+                      }}
+                    />
+                  </div>
+                  <p className="text-xs text-slate-600">
+                    {language === 'es'
+                      ? 'Selecciona un estudiante arriba para ajustar su meta semanal individual o revisar sus días activos. El semáforo completo aparece en la tabla inferior.'
+                      : 'Select an individual student above to customize their weekly goal or inspect active days. Full traffic-light status is shown in the table below.'}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Right: Competency Balance This Week */}
+            <div className="lg:col-span-5 bg-slate-50 rounded-2xl p-4 border border-slate-200 flex flex-col justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                    <Layers className="w-4 h-4 text-indigo-600" />
+                    {language === 'es'
+                      ? 'Balance de Competencias (esta semana)'
+                      : 'Competency Balance (this week)'}
+                  </h3>
+                  {singleAdherence ? (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${
+                        singleAdherence.isBalanced
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {singleAdherence.coveredCompetenciesCount}/4{' '}
+                      {singleAdherence.isBalanced
+                        ? language === 'es'
+                          ? 'Equilibrado'
+                          : 'Balanced'
+                        : language === 'es'
+                          ? `Meta: ≥${singleAdherence.targetCompetenciesCount}`
+                          : `Goal: ≥${singleAdherence.targetCompetenciesCount}`}
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-100 text-indigo-800">
+                      {scopedAdherence.coveredCompetenciesCount}/4{' '}
+                      {language === 'es' ? 'áreas' : 'areas'}
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  {language === 'es'
+                    ? 'Evita repetir siempre la misma zona: busca cubrir al menos 2–3 ejes del CNEB cada semana.'
+                    : 'Avoid repeating only one zone: aim to cover at least 2–3 CNEB math domains each week.'}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {ALL_COMPETENCIES.map((comp) => {
+                  const count = singleAdherence
+                    ? singleAdherence.competenciesThisWeek[comp]
+                    : scopedAdherence.competenciesThisWeek[comp];
+                  const covered = singleAdherence
+                    ? !singleAdherence.missingCompetencies.includes(comp)
+                    : count > 0;
+                  return (
+                    <div
+                      key={comp}
+                      className={`rounded-xl p-2.5 border flex flex-col justify-between gap-1.5 ${
+                        covered
+                          ? 'bg-emerald-50/70 border-emerald-200'
+                          : 'bg-white border-slate-200'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-bold text-slate-800 truncate">
+                          {pickText(COMPETENCY_SHORT[comp], language)}
+                        </span>
+                        <span
+                          className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${
+                            covered
+                              ? 'bg-emerald-200/80 text-emerald-900'
+                              : 'bg-slate-100 text-slate-500'
+                          }`}
+                        >
+                          {covered ? `${Math.max(1, count)} ✓` : '0'}
+                        </span>
+                      </div>
+                      {!covered && singleProfile && onLaunchRecommendedZone && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onLaunchRecommendedZone(
+                              singleProfile.id,
+                              RECOMMENDED_ZONE_BY_COMPETENCY[comp],
+                              1
+                            )
+                          }
+                          className="print:hidden w-full py-1 px-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-bold text-[11px] inline-flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <Play className="w-2.5 h-2.5 fill-indigo-800" />
+                          {language === 'es' ? 'Practicar' : 'Practice'}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {metrics.totalAttempts === 0 ? (
         <div className="bg-white rounded-3xl p-8 border-2 border-dashed border-slate-300 text-center text-slate-500 font-bold">
@@ -943,6 +1338,8 @@ export function AdultPanel({
               <tr className="border-b border-slate-200 text-slate-500 text-xs uppercase">
                 <th className="py-2 pr-3">{language === 'es' ? 'Estudiante' : 'Student'}</th>
                 <th className="py-2 px-3">{language === 'es' ? 'Grado' : 'Grade'}</th>
+                <th className="py-2 px-3">{language === 'es' ? 'Constancia' : 'Consistency'}</th>
+                <th className="py-2 px-3">{language === 'es' ? 'Meta semanal' : 'Weekly Goal'}</th>
                 <th className="py-2 px-3">{language === 'es' ? 'Nivel MINEDU' : 'MINEDU Level'}</th>
                 <th className="py-2 px-3">{language === 'es' ? 'Retos' : 'Items'}</th>
                 <th className="py-2 px-3">{language === 'es' ? '1.er intento' : '1st try'}</th>
@@ -956,6 +1353,8 @@ export function AdultPanel({
               {profiles.map((p) => {
                 const pReport = computeCompetencyReport([p]);
                 const band = RUBRIC_BANDS[pReport.overall.level];
+                const pAdherence = allAdherence.byProfileId[p.id];
+                const stStyle = ADHERENCE_STATUS_STYLES[pAdherence.status];
                 return (
                   <tr key={p.id} className="border-b last:border-b-0 border-slate-100">
                     <td className="py-3 pr-3">
@@ -970,6 +1369,24 @@ export function AdultPanel({
                     </td>
                     <td className="py-3 px-3 font-semibold text-slate-700">
                       {pickText(GRADE_SHORT[p.grade as Grade], language)}
+                    </td>
+                    <td className="py-3 px-3">
+                      <span
+                        title={pickText(pAdherence.statusReason, language)}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${stStyle.bg} ${stStyle.text} ${stStyle.border}`}
+                      >
+                        <span className={`w-2 h-2 rounded-full ${stStyle.dot}`} />
+                        {pickText(pAdherence.statusLabel, language)}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3">
+                      <div className="font-bold text-slate-800">
+                        {pAdherence.missionsThisWeek}/{pAdherence.weeklyGoal}
+                      </div>
+                      <div className="text-[11px] font-semibold text-slate-500">
+                        {pAdherence.effectiveMinutesThisWeek} min · {pAdherence.coveredCompetenciesCount}/4{' '}
+                        {language === 'es' ? 'ejes' : 'axes'}
+                      </div>
                     </td>
                     <td className="py-3 px-3">
                       <span

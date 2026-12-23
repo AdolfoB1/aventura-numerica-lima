@@ -62,6 +62,42 @@ const CHART_THEMES: Array<{
       { label: { es: 'Vainilla', en: 'Vanilla' }, emoji: '🍨', color: '#0ea5e9' },
     ],
   },
+  {
+    title: { es: 'Deportes favoritos del aula', en: 'Favorite classroom sports' },
+    items: [
+      { label: { es: 'Fútbol', en: 'Soccer' }, emoji: '⚽', color: '#10b981' },
+      { label: { es: 'Vóley', en: 'Volleyball' }, emoji: '🏐', color: '#0ea5e9' },
+      { label: { es: 'Básquet', en: 'Basketball' }, emoji: '🏀', color: '#f97316' },
+      { label: { es: 'Natación', en: 'Swimming' }, emoji: '🏊', color: '#6366f1' },
+    ],
+  },
+  {
+    title: { es: 'Frutas de la lonchera saludable', en: 'Healthy lunchbox fruits' },
+    items: [
+      { label: { es: 'Manzana', en: 'Apple' }, emoji: '🍎', color: '#ef4444' },
+      { label: { es: 'Plátano', en: 'Banana' }, emoji: '🍌', color: '#eab308' },
+      { label: { es: 'Uvas', en: 'Grapes' }, emoji: '🍇', color: '#8b5cf6' },
+      { label: { es: 'Mandarina', en: 'Tangerine' }, emoji: '🍊', color: '#f97316' },
+    ],
+  },
+  {
+    title: { es: 'Animales visitados en el Parque', en: 'Animals visited at the Zoo' },
+    items: [
+      { label: { es: 'Pingüinos', en: 'Penguins' }, emoji: '🐧', color: '#0284c7' },
+      { label: { es: 'Llamas', en: 'Llamas' }, emoji: '🦙', color: '#d97706' },
+      { label: { es: 'Osos', en: 'Bears' }, emoji: '🐻', color: '#78350f' },
+      { label: { es: 'Monos', en: 'Monkeys' }, emoji: '🐒', color: '#16a34a' },
+    ],
+  },
+  {
+    title: { es: 'Libros leídos este bimestre', en: 'Books read this term' },
+    items: [
+      { label: { es: 'Aventura', en: 'Adventure' }, emoji: '🗺️', color: '#0ea5e9' },
+      { label: { es: 'Ciencia', en: 'Science' }, emoji: '🔬', color: '#10b981' },
+      { label: { es: 'Cómics', en: 'Comics' }, emoji: '💬', color: '#f59e0b' },
+      { label: { es: 'Fantasía', en: 'Fantasy' }, emoji: '🐉', color: '#ec4899' },
+    ],
+  },
 ];
 
 /**
@@ -79,9 +115,176 @@ export function generateDatosChallenge(
   const id = `dat-${zoneId}-g${grade}-d${difficulty}-s${slotIndex}-${Math.floor(rng() * 1e6)}`;
   const theme = pick(CHART_THEMES, rng);
 
+  // Arquetipo transversal (3.°–6.°): Rango (diferencia entre el mayor y el menor) en barras
+  if (grade >= 3 && slotIndex % 8 === 5) {
+    const scale = grade <= 4 ? pick([2, 5], rng) : pick([4, 5, 10], rng);
+    const mults = shuffle([2, 4, 6, 8], rng);
+    const bars: DataChartBar[] = theme.items.map((it, i) => ({
+      label: it.label,
+      value: mults[i] * scale,
+      emoji: it.emoji,
+      color: it.color,
+    }));
+    const maxV = Math.max(...bars.map((b) => b.value));
+    const minV = Math.min(...bars.map((b) => b.value));
+    const range = maxV - minV;
+    return {
+      id,
+      grade,
+      zoneId,
+      engine: 'data_lab',
+      submode: 'bar_chart',
+      interaction: 'keypad',
+      difficulty,
+      competency: 'datos',
+      capacity: 'estrategias',
+      umcFocus: 'paev',
+      mineduCode: `C${grade <= 4 ? 4 : 5}-${grade}G-DAT-RANGE`,
+      chartTitle: theme.title,
+      yAxisLabel: { es: 'Cantidad', en: 'Count' },
+      bars,
+      prompt: {
+        es: '¿Cuál es el rango (diferencia entre la barra más alta y la más baja)?',
+        en: 'What is the range (difference between the tallest and shortest bar)?',
+      },
+      hint1: {
+        es: 'Identifica el valor mayor y el valor menor en el gráfico.',
+        en: 'Find the greatest value and the smallest value in the chart.',
+      },
+      hint2: {
+        es: `Resta ${maxV} − ${minV}.`,
+        en: `Subtract ${maxV} − ${minV}.`,
+      },
+      explanation: {
+        es: `¡Muy bien! El rango es ${maxV} − ${minV} = ${range}.`,
+        en: `Well done! The range is ${maxV} − ${minV} = ${range}.`,
+      },
+      numericAnswer: range,
+      numericOptions: makeNumericOptions(range, [scale, -scale, 2 * scale, -2], rng),
+    };
+  }
+
+  // Arquetipo transversal (4.°–6.°): Mayor aumento entre dos días consecutivos en gráfico de líneas
+  if (grade >= 4 && slotIndex % 8 === 6) {
+    const base = randInt(10, 20, rng);
+    const jumps = shuffle([2, 5, 9], rng);
+    const vals = [base, base + jumps[0], base + jumps[0] + jumps[1], base + jumps[0] + jumps[1] + jumps[2]];
+    const days: BilingualText[] = [
+      { es: 'Lun', en: 'Mon' },
+      { es: 'Mar', en: 'Tue' },
+      { es: 'Mié', en: 'Wed' },
+      { es: 'Jue', en: 'Thu' },
+    ];
+    const bars: DataChartBar[] = days.map((d, i) => ({
+      label: d,
+      value: vals[i],
+      color: '#6366f1',
+    }));
+    const bestJumpIdx = jumps.indexOf(Math.max(...jumps));
+    const pairOptions: BilingualText[] = [
+      { es: 'Lun → Mar', en: 'Mon → Tue' },
+      { es: 'Mar → Mié', en: 'Tue → Wed' },
+      { es: 'Mié → Jue', en: 'Wed → Thu' },
+    ];
+    return {
+      id,
+      grade,
+      zoneId,
+      engine: 'data_lab',
+      submode: 'line_chart',
+      interaction: 'choice',
+      difficulty,
+      competency: 'datos',
+      capacity: 'argumenta',
+      umcFocus: 'paev',
+      mineduCode: `C${grade === 4 ? 4 : 5}-${grade}G-DAT-TREND`,
+      chartTitle: { es: 'Visitantes por día', en: 'Visitors per day' },
+      yAxisLabel: { es: 'Personas', en: 'People' },
+      bars,
+      prompt: {
+        es: 'Observa cómo sube la línea cada día. ¿En qué tramo hubo el MAYOR aumento?',
+        en: 'Look at how the line rises each day. Which interval had the GREATEST increase?',
+      },
+      hint1: {
+        es: 'Compara cuánto subió entre cada par de días consecutivos (donde la línea es más empinada).',
+        en: 'Compare how much it rose between each pair of consecutive days (where the line is steepest).',
+      },
+      hint2: {
+        es: `Los aumentos fueron +${jumps[0]}, +${jumps[1]} y +${jumps[2]}.`,
+        en: `The increases were +${jumps[0]}, +${jumps[1]}, and +${jumps[2]}.`,
+      },
+      explanation: {
+        es: `¡Excelente lectura! En ${pairOptions[bestJumpIdx].es} subió +${jumps[bestJumpIdx]}.`,
+        en: `Great reading! In ${pairOptions[bestJumpIdx].en} it rose by +${jumps[bestJumpIdx]}.`,
+      },
+      options: pairOptions,
+      correctOptionIndex: bestJumpIdx,
+    };
+  }
+
+  // Arquetipo transversal (5.°–6.°): Mediana (dato central al ordenar 5 valores)
+  if (grade >= 5 && slotIndex % 8 === 7) {
+    const sorted = [
+      randInt(6, 10, rng),
+      randInt(12, 16, rng),
+      randInt(18, 22, rng),
+      randInt(24, 28, rng),
+      randInt(30, 36, rng),
+    ];
+    const median = sorted[2];
+    const shuffledVals = shuffle(sorted, rng);
+    const labels: BilingualText[] = [
+      { es: 'Eq. A', en: 'Team A' },
+      { es: 'Eq. B', en: 'Team B' },
+      { es: 'Eq. C', en: 'Team C' },
+      { es: 'Eq. D', en: 'Team D' },
+      { es: 'Eq. E', en: 'Team E' },
+    ];
+    const colors = ['#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'];
+    const bars: DataChartBar[] = labels.map((l, i) => ({
+      label: l,
+      value: shuffledVals[i],
+      color: colors[i],
+    }));
+    return {
+      id,
+      grade,
+      zoneId,
+      engine: 'data_lab',
+      submode: 'bar_chart',
+      interaction: 'keypad',
+      difficulty,
+      competency: 'datos',
+      capacity: 'estrategias',
+      umcFocus: 'valor_posicional',
+      mineduCode: `C5-${grade}G-DAT-MEDIAN`,
+      chartTitle: { es: 'Puntajes de 5 equipos', en: 'Scores of 5 teams' },
+      yAxisLabel: { es: 'Puntos', en: 'Points' },
+      bars,
+      prompt: {
+        es: 'Ordena los 5 puntajes de menor a mayor. ¿Cuál es la MEDIANA (el valor central)?',
+        en: 'Order the 5 scores from least to greatest. What is the MEDIAN (the middle value)?',
+      },
+      hint1: {
+        es: 'Con 5 datos ordenados, la mediana es siempre el 3.er valor (el que queda justo al medio).',
+        en: 'With 5 ordered values, the median is always the 3rd value (right in the middle).',
+      },
+      hint2: {
+        es: `Ordenados: ${sorted.join(', ')}. El valor del medio es ${median}.`,
+        en: `Ordered: ${sorted.join(', ')}. The middle value is ${median}.`,
+      },
+      explanation: {
+        es: `¡Exacto! Al ordenar ${sorted.join(' < ')}, la mediana es ${median}.`,
+        en: `Exact! When ordered ${sorted.join(' < ')}, the median is ${median}.`,
+      },
+      numericAnswer: median,
+      numericOptions: shuffle([sorted[1], sorted[2], sorted[3], sorted[4]], rng),
+    };
+  }
+
   // 1.° Primaria: Pictograma 1 a 1 o probabilidad cotidiana (seguro/imposible)
   if (grade === 1) {
-    const isProb = slotIndex % 3 === 2;
+    const isProb = slotIndex % 6 === 2;
     if (isProb) {
       const allSame = rng() < 0.5;
       const opts: BilingualText[] = [
@@ -140,7 +343,7 @@ export function generateDatosChallenge(
       emoji: it.emoji,
       color: it.color,
     }));
-    const askCount = slotIndex % 2 === 1;
+    const askCount = slotIndex !== 0;
     if (askCount) {
       const targetBar = pick(bars, rng);
       return {
@@ -221,7 +424,7 @@ export function generateDatosChallenge(
 
   // 2.° Primaria: Pictograma escala 2 o Ruleta (seguro / posible / imposible)
   if (grade === 2) {
-    const isProb = slotIndex % 3 === 2;
+    const isProb = slotIndex % 6 === 2;
     if (isProb) {
       const caseType = pick(['certain', 'possible', 'impossible'] as const, rng);
       const sectors =
@@ -320,7 +523,7 @@ export function generateDatosChallenge(
 
   // 3.° y 4.° Primaria: Gráficos de barras (diferencias, totales) + más/menos probable
   if (grade === 3 || grade === 4) {
-    const isProb = slotIndex % 3 === 2;
+    const isProb = slotIndex % 6 === 2;
     if (isProb) {
       const blueW = randInt(4, 6, rng);
       const redW = randInt(1, 2, rng);
@@ -484,7 +687,7 @@ export function generateDatosChallenge(
     };
   }
 
-  if (modePick === 1) {
+  if (slotIndex === 1) {
     // Probabilidad como fracción simple en ruleta
     const totalSlices = pick([4, 6, 8], rng);
     const targetSlices = randInt(1, totalSlices - 1, rng);
@@ -558,7 +761,7 @@ export function generateDatosChallenge(
     zoneId,
     engine: 'data_lab',
     submode: 'bar_chart',
-    interaction: 'choice',
+    interaction: 'keypad',
     difficulty,
     competency: 'datos',
     capacity: 'comunica',

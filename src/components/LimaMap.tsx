@@ -1,10 +1,18 @@
 import { useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Award, Compass, Download, Play, ShoppingBag, Sparkles, Star, Upload, Users } from 'lucide-react';
+import { Award, Calendar, Compass, Download, Flame, Play, ShoppingBag, Sparkles, Star, Upload, Users } from 'lucide-react';
 import type { Grade, Language, StudentProfile, ZoneId } from '../types/curriculum';
 import { COMPETENCY_SHORT, GRADE_LABELS, pickText, UI_TEXT, UMC_LABELS } from '../i18n/translations';
 import { BADGES, COMPANIONS, ZONES } from '../curriculum/taxonomy';
 import { computePersonalizedPath, RUBRIC_BANDS } from '../curriculum/competency';
+import { computeStudentAdherence } from '../curriculum/adherence';
+import {
+  computeZoneMastery,
+  getCurrentSchoolBimester,
+  getWeeklyFeaturedChallenge,
+  SCHOOL_BIMESTERS,
+  type BimesterId,
+} from '../curriculum/schoolYear';
 import { COMPLEXITY_META } from '../curriculum/adaptive';
 import {
   exportProfileProgress,
@@ -55,6 +63,7 @@ export function LimaMap({
   onSwitchProfile,
 }: LimaMapProps) {
   const [showBadges, setShowBadges] = useState(false);
+  const [selectedBimester, setSelectedBimester] = useState<'all' | BimesterId>('all');
   const [celebrateTick, setCelebrateTick] = useState(0);
   const [progressNotice, setProgressNotice] = useState<{
     type: 'ok' | 'err';
@@ -74,6 +83,17 @@ export function LimaMap({
     : null;
 
   const now = new Date();
+  const currentBimester = getCurrentSchoolBimester(now);
+  const weeklyFeatured = useMemo(() => getWeeklyFeaturedChallenge(now), [now.toDateString()]);
+  const weeklyFeaturedZone = ZONES.find((z) => z.id === weeklyFeatured.zoneId) ?? ZONES[0];
+  const weeklyAdherence = useMemo(() => computeStudentAdherence(profile, now), [profile, now.toDateString()]);
+  const activeBimesterObj =
+    selectedBimester === 'all'
+      ? null
+      : SCHOOL_BIMESTERS.find((b) => b.id === selectedBimester) ?? null;
+  const visibleZones = activeBimesterObj
+    ? ZONES.filter((z) => activeBimesterObj.zoneIds.includes(z.id))
+    : ZONES;
   const elfSeason = isElfSeasonActive(now);
   const daysLeftForElf = getDaysUntilChristmasEve(now);
   const todayKey = getLocalDateKey(now);
@@ -467,10 +487,147 @@ export function LimaMap({
         </motion.section>
       )}
 
+      {/* Weekly Goal Progress & Rotating Weekly Challenge */}
+      <section className="mb-6 grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div className="md:col-span-5 bg-white rounded-3xl p-4 sm:p-5 border-2 border-emerald-200 shadow-sm flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+              <Flame className="w-4 h-4 text-amber-500" />
+              {language === 'es' ? 'Mi Meta Semanal' : 'My Weekly Goal'}
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-xs font-extrabold">
+              {weeklyAdherence.missionsThisWeek}/{weeklyAdherence.weeklyGoal}{' '}
+              {language === 'es' ? 'misiones' : 'quests'}
+            </span>
+          </div>
+          <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-all"
+              style={{
+                width: `${Math.min(100, Math.max(weeklyAdherence.missionsThisWeek > 0 ? 8 : 0, weeklyAdherence.goalProgressPct))}%`,
+              }}
+            />
+          </div>
+          <p className="text-xs font-semibold text-slate-600">
+            {weeklyAdherence.goalMet
+              ? language === 'es'
+                ? '¡Meta cumplida esta semana! Sigue explorando para subir tu maestría.'
+                : 'Weekly goal complete! Keep exploring to level up your mastery.'
+              : language === 'es'
+                ? `Te faltan ${weeklyAdherence.weeklyGoal - weeklyAdherence.missionsThisWeek} misión(es) para cumplir tu meta de esta semana.`
+                : `${weeklyAdherence.weeklyGoal - weeklyAdherence.missionsThisWeek} quest(s) left to reach your goal this week.`}
+          </p>
+        </div>
+
+        <div className="md:col-span-7 bg-gradient-to-r from-amber-50 via-white to-orange-50 rounded-3xl p-4 sm:p-5 border-2 border-amber-300 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[11px] font-extrabold">
+                <Calendar className="w-3 h-3" />
+                {language === 'es'
+                  ? `Semana #${weeklyFeatured.weekNumber}`
+                  : `Week #${weeklyFeatured.weekNumber}`}
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-extrabold">
+                {pickText(COMPETENCY_SHORT[weeklyFeatured.competency], language)}
+              </span>
+            </div>
+            <h3 className="font-display text-base sm:text-lg font-bold text-slate-900">
+              {weeklyFeaturedZone.emoji} {pickText(weeklyFeatured.title, language)}
+            </h3>
+            <p className="text-xs text-slate-600 font-semibold">
+              {pickText(weeklyFeatured.description, language)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              playTone('click', soundEnabled);
+              onStartZone(weeklyFeatured.zoneId);
+            }}
+            className="btn-tactile shrink-0 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-display font-bold text-sm border-b-4 border-amber-600 cursor-pointer"
+          >
+            <Play className="w-4 h-4 fill-amber-950" />
+            {language === 'es' ? 'Jugar reto' : 'Play challenge'}
+          </button>
+        </div>
+      </section>
+
+      {/* School-Year Bimester Filter Bar */}
+      <section className="mb-5 bg-white rounded-3xl p-4 border border-slate-200 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+            🗓 {language === 'es' ? 'Ruta del Año Escolar (4 Bimestres)' : 'School-Year Path (4 Terms)'}
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                playTone('click', soundEnabled);
+                setSelectedBimester('all');
+              }}
+              className={`px-3 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer ${
+                selectedBimester === 'all'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              {language === 'es' ? `Todas (${ZONES.length})` : `All (${ZONES.length})`}
+            </button>
+            {SCHOOL_BIMESTERS.map((b) => {
+              const isCurrent = b.id === currentBimester;
+              const isActive = selectedBimester === b.id;
+              return (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => {
+                    playTone('click', soundEnabled);
+                    setSelectedBimester(b.id);
+                  }}
+                  className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer ${
+                    isActive
+                      ? 'bg-sky-600 text-white shadow-xs'
+                      : isCurrent
+                        ? 'bg-sky-50 text-sky-900 border border-sky-300 hover:bg-sky-100'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  <span>{b.emoji}</span>
+                  <span>{pickText(b.shortLabel, language)}</span>
+                  {isCurrent && (
+                    <span
+                      className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                        isActive ? 'bg-white/25 text-white' : 'bg-sky-200 text-sky-900'
+                      }`}
+                    >
+                      {language === 'es' ? 'Actual' : 'Now'}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        {activeBimesterObj && (
+          <div className="bg-sky-50/80 border border-sky-200 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="font-bold text-sky-950">
+              {activeBimesterObj.emoji} {pickText(activeBimesterObj.shortLabel, language)} (
+              {pickText(activeBimesterObj.months, language)}):{' '}
+              <span className="text-sky-800">{pickText(activeBimesterObj.title, language)}</span>
+            </div>
+            <span className="text-slate-600 font-semibold">
+              {pickText(activeBimesterObj.focus, language)}
+            </span>
+          </div>
+        )}
+      </section>
+
       {/* Iconic Lima Zones Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {ZONES.map((zone, idx) => {
+        {visibleZones.map((zone, idx) => {
           const stars = getBestStars(zone.id);
+          const mastery = computeZoneMastery(profile, zone.id);
           const diffLevel = profile.adaptiveLevel[zone.id] || 1;
           const isElfHere = elfSeason && elfHidingZone === zone.id;
           return (
@@ -541,6 +698,25 @@ export function LimaMap({
                       {language === 'es'
                         ? `Dificultad: ${COMPLEXITY_META[diffLevel].short.es} (${diffLevel}/3)`
                         : `Difficulty: ${COMPLEXITY_META[diffLevel].short.en} (${diffLevel}/3)`}
+                    </span>
+                    <span
+                      title={
+                        mastery.nextTierLabel && mastery.nextTargetMissions
+                          ? language === 'es'
+                            ? `${mastery.missionsCompleted}/${mastery.nextTargetMissions} misiones hacia ${mastery.nextTierLabel.es}`
+                            : `${mastery.missionsCompleted}/${mastery.nextTargetMissions} quests toward ${mastery.nextTierLabel.en}`
+                          : language === 'es'
+                            ? '¡Maestría máxima alcanzada!'
+                            : 'Maximum mastery reached!'
+                      }
+                      className={`text-xs font-extrabold px-2.5 py-1 rounded-full border ${mastery.badgeClass}`}
+                    >
+                      {mastery.emoji} {pickText(mastery.label, language)}
+                      {mastery.missionsCompleted > 0 && mastery.nextTargetMissions
+                        ? ` (${mastery.missionsCompleted}/${mastery.nextTargetMissions})`
+                        : mastery.missionsCompleted > 0
+                          ? ` (${mastery.missionsCompleted})`
+                          : ''}
                     </span>
                   </div>
                 </div>

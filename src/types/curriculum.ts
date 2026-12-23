@@ -96,7 +96,12 @@ export type AccessoryId =
   | 'crown'
   | 'scarf'
   | 'backpack'
-  | 'elf_hat';
+  | 'elf_hat'
+  | 'escarapela'
+  | 'poncho'
+  | 'laurel'
+  | 'star_glasses'
+  | 'grad_cap';
 
 export interface BaseChallenge {
   id: string;
@@ -407,6 +412,7 @@ export interface StudentProfile {
   elfFindsTotal?: number;
   elfFindsToday?: number;
   lastElfFoundDate?: string | null;
+  weeklyMissionGoal?: number; // Meta semanal configurable de misiones (1..14); por defecto según ciclo CNEB
   createdAt: string;
 }
 

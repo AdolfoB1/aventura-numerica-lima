@@ -390,6 +390,56 @@ export const SHOP_ITEMS: ShopItem[] = [
     emoji: '🧝',
     seasonal: 'elf',
   },
+  {
+    id: 'escarapela',
+    name: { es: 'Escarapela Patria', en: 'Peruvian Ribbon Pin' },
+    description: {
+      es: 'Orgullo peruano · Especial Fiestas Patrias (Bimestre 2)',
+      en: 'Peruvian pride · National Holidays edition (Term 2)',
+    },
+    price: 75,
+    emoji: '🇵🇪',
+  },
+  {
+    id: 'poncho',
+    name: { es: 'Poncho Andino', en: 'Andean Poncho' },
+    description: {
+      es: 'Tejido tradicional para retos de invierno',
+      en: 'Traditional weave for winter quests',
+    },
+    price: 120,
+    emoji: '🦙',
+  },
+  {
+    id: 'laurel',
+    name: { es: 'Corona de Laurel', en: 'Olympiad Laurel' },
+    description: {
+      es: 'Distinción de Olimpiadas Escolares (Bimestre 3)',
+      en: 'School Olympiad distinction (Term 3)',
+    },
+    price: 180,
+    emoji: '🌿',
+  },
+  {
+    id: 'star_glasses',
+    name: { es: 'Lentes Estelares', en: 'Starlight Shades' },
+    description: {
+      es: 'Para exploradores constantes de todo el año',
+      en: 'For steady explorers all school year long',
+    },
+    price: 220,
+    emoji: '⭐',
+  },
+  {
+    id: 'grad_cap',
+    name: { es: 'Birrete de Graduado', en: 'Graduation Cap' },
+    description: {
+      es: 'Meta de cierre de año escolar (Bimestre 4)',
+      en: 'Year-end graduation goal (Term 4)',
+    },
+    price: 280,
+    emoji: '🎓',
+  },
 ];
 
 export const BADGES: BadgeDefinition[] = [
@@ -510,6 +560,66 @@ export const BADGES: BadgeDefinition[] = [
     emoji: '🏆',
     title: { es: 'Tour Completo por Lima', en: 'Complete Lima Tour' },
     description: { es: 'Completaste las 4 zonas de tu grado.', en: 'Completed all 4 zones in your grade.' },
-    conditionText: { es: 'Completa las 4 zonas', en: 'Complete all 4 zones' },
+    conditionText: { es: 'Completa 4 zonas', en: 'Complete 4 zones' },
+  },
+  {
+    id: 'weekly_streak_1',
+    emoji: '🌱',
+    title: { es: 'Primera Meta Semanal', en: 'First Weekly Goal' },
+    description: {
+      es: 'Cumpliste tu meta semanal de misiones por primera vez.',
+      en: 'You met your weekly mission goal for the first time.',
+    },
+    conditionText: { es: 'Cumple 1 meta semanal', en: 'Meet 1 weekly goal' },
+  },
+  {
+    id: 'weekly_streak_4',
+    emoji: '🔥',
+    title: { es: 'Mes Imparable', en: 'Unstoppable Month' },
+    description: {
+      es: 'Cumpliste tu meta semanal durante 4 semanas.',
+      en: 'You met your weekly goal across 4 weeks.',
+    },
+    conditionText: { es: 'Cumple 4 semanas de meta', en: 'Meet 4 weekly goals' },
+  },
+  {
+    id: 'weekly_streak_12',
+    emoji: '🏅',
+    title: { es: 'Estrella Bimestral', en: 'Term Star' },
+    description: {
+      es: 'Lograste 12 semanas cumpliendo tu meta escolar.',
+      en: 'Achieved 12 weeks meeting your school-year goal.',
+    },
+    conditionText: { es: 'Cumple 12 semanas de meta', en: 'Meet 12 weekly goals' },
+  },
+  {
+    id: 'weekly_streak_24',
+    emoji: '👑',
+    title: { es: 'Leyenda del Año Escolar', en: 'School-Year Legend' },
+    description: {
+      es: 'Constancia extraordinaria: 24 semanas cumpliendo tu meta.',
+      en: 'Extraordinary consistency: 24 weeks meeting your goal.',
+    },
+    conditionText: { es: 'Cumple 24 semanas de meta', en: 'Meet 24 weekly goals' },
+  },
+  {
+    id: 'zone_master_gold',
+    emoji: '🥇',
+    title: { es: 'Maestría de Oro', en: 'Gold Zone Mastery' },
+    description: {
+      es: 'Alcanzaste nivel Oro en al menos una zona de Lima.',
+      en: 'Reached Gold mastery in at least one Lima zone.',
+    },
+    conditionText: { es: 'Alcanza Oro en 1 zona (6+ misiones)', en: 'Reach Gold in 1 zone (6+ quests)' },
+  },
+  {
+    id: 'competency_balanced',
+    emoji: '🌈',
+    title: { es: 'Matemático Completo', en: 'All-Around Mathematician' },
+    description: {
+      es: 'Practicaste las 4 competencias CNEB en una misma semana.',
+      en: 'Practiced all 4 CNEB math domains in a single week.',
+    },
+    conditionText: { es: 'Cubre las 4 competencias en 1 semana', en: 'Cover all 4 domains in 1 week' },
   },
 ];

@@ -22,6 +22,7 @@ import {
   saveProfiles,
   saveSatisfactionOnLatestCompletion,
   saveSettings,
+  updateProfileWeeklyGoal,
   upsertImportedProfile,
   VALID_ZONES,
 } from './storage/store';
@@ -224,6 +225,12 @@ export function App() {
     }
   };
 
+  const handleUpdateWeeklyGoal = (profileId: string, goal: number) => {
+    setProfiles((prev) =>
+      prev.map((p) => (p.id === profileId ? updateProfileWeeklyGoal(p, goal) : p))
+    );
+  };
+
   const elfSeason = isElfSeasonActive();
 
   return (
@@ -298,6 +305,7 @@ export function App() {
             profiles={profiles}
             language={settings.language}
             onDeleteProfile={handleDeleteProfile}
+            onUpdateWeeklyGoal={handleUpdateWeeklyGoal}
             onLaunchRecommendedZone={(profileId, zoneId, startDifficulty) => {
               setActiveProfileId(profileId);
               navigate({ name: 'mission', zoneId, startDifficulty });

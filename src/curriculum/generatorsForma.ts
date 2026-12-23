@@ -53,6 +53,217 @@ export function generateFormaChallenge(
 ): GeometryLabChallenge {
   const id = `for-${zoneId}-g${grade}-d${difficulty}-s${slotIndex}-${Math.floor(rng() * 1e6)}`;
 
+  // Arquetipo transversal (3.°–6.°): Ejes de simetría en figuras 2D
+  if (grade >= 3 && slotIndex % 8 === 6) {
+    const symShapes: Array<{
+      kind: 'square' | 'rectangle' | 'triangle' | 'pentagon' | 'hexagon';
+      name: BilingualText;
+      axes: number;
+    }> = [
+      { kind: 'rectangle', name: { es: 'rectángulo', en: 'rectangle' }, axes: 2 },
+      { kind: 'triangle', name: { es: 'triángulo equilátero', en: 'equilateral triangle' }, axes: 3 },
+      { kind: 'square', name: { es: 'cuadrado', en: 'square' }, axes: 4 },
+      { kind: 'pentagon', name: { es: 'pentágono regular', en: 'regular pentagon' }, axes: 5 },
+      { kind: 'hexagon', name: { es: 'hexágono regular', en: 'regular hexagon' }, axes: 6 },
+    ];
+    const pool = grade <= 4 ? symShapes.slice(0, 3) : symShapes;
+    const chosen = pick(pool, rng);
+    return {
+      id,
+      grade,
+      zoneId,
+      engine: 'geometry_lab',
+      submode: 'shape_identify',
+      interaction: 'keypad',
+      difficulty,
+      competency: 'forma',
+      capacity: 'comunica',
+      umcFocus: 'valor_posicional',
+      mineduCode: `C${grade <= 4 ? 4 : 5}-${grade}G-FOR-SYM`,
+      prompt: {
+        es: `¿Cuántos ejes de simetría tiene este ${chosen.name.es}? (Líneas por donde al doblarlo ambas mitades coinciden)`,
+        en: `How many lines of symmetry does this ${chosen.name.en} have? (Lines where folding matches both halves)`,
+      },
+      hint1: {
+        es: 'Imagina doblar la figura por la mitad en vertical, horizontal o diagonal.',
+        en: 'Imagine folding the shape in half vertically, horizontally, or diagonally.',
+      },
+      hint2: {
+        es: `Un ${chosen.name.es} tiene exactamente ${chosen.axes} ejes de simetría.`,
+        en: `A ${chosen.name.en} has exactly ${chosen.axes} lines of symmetry.`,
+      },
+      explanation: {
+        es: `¡Exacto! El ${chosen.name.es} tiene ${chosen.axes} ejes de simetría.`,
+        en: `Exact! A ${chosen.name.en} has ${chosen.axes} lines of symmetry.`,
+      },
+      shapeSvgKind: chosen.kind,
+      numericAnswer: chosen.axes,
+      numericOptions: makeNumericOptions(chosen.axes, [1, -1, 2, -2], rng),
+    };
+  }
+
+  // Arquetipo transversal (4.°–6.°): Traslación en el plano cartesiano
+  if (grade >= 4 && slotIndex % 8 === 7) {
+    const coordMax = grade === 4 ? 6 : 7;
+    const x0 = randInt(1, 3, rng);
+    const y0 = randInt(1, 3, rng);
+    const dx = randInt(1, Math.min(3, coordMax - 1 - x0), rng);
+    const dy = randInt(1, Math.min(3, coordMax - 1 - y0), rng);
+    const x1 = x0 + dx;
+    const y1 = y0 + dy;
+    return {
+      id,
+      grade,
+      zoneId,
+      engine: 'geometry_lab',
+      submode: 'coordinate_point',
+      interaction: 'grid_build',
+      difficulty,
+      competency: 'forma',
+      capacity: 'traduce',
+      umcFocus: 'valor_posicional',
+      mineduCode: `C${grade === 4 ? 4 : 5}-${grade}G-FOR-TRAS`,
+      prompt: {
+        es: `Traslación: partes desde (${x0}, ${y0}), avanzas ${dx} a la derecha y subes ${dy}. Toca tu nueva posición en el mapa.`,
+        en: `Translation: start at (${x0}, ${y0}), move ${dx} right and ${dy} up. Tap your new position on the map.`,
+      },
+      hint1: {
+        es: 'Mover a la derecha suma a X; subir suma a Y.',
+        en: 'Moving right adds to X; moving up adds to Y.',
+      },
+      hint2: {
+        es: `Calcula (${x0} + ${dx}, ${y0} + ${dy}) = (${x1}, ${y1}).`,
+        en: `Compute (${x0} + ${dx}, ${y0} + ${dy}) = (${x1}, ${y1}).`,
+      },
+      explanation: {
+        es: `¡Traslación perfecta! Al moverte (+${dx}, +${dy}) desde (${x0}, ${y0}) llegas a (${x1}, ${y1}).`,
+        en: `Perfect translation! Moving (+${dx}, +${dy}) from (${x0}, ${y0}) lands on (${x1}, ${y1}).`,
+      },
+      coordMax,
+      coordTarget: { x: x1, y: y1, emoji: '🧭' },
+      coordInteractive: true,
+    };
+  }
+
+  // Arquetipo transversal (2.°–4.°): Propiedades de cuerpos 3D (caras / vértices)
+  if (grade >= 2 && grade <= 4 && slotIndex % 8 === 5) {
+    const solids: Array<{
+      kind: 'cube' | 'cylinder' | 'cone' | 'sphere';
+      qEs: string;
+      qEn: string;
+      ans: number;
+      hintEs: string;
+      hintEn: string;
+    }> = [
+      {
+        kind: 'cube',
+        qEs: '¿Cuántas caras cuadradas tiene un cubo?',
+        qEn: 'How many square faces does a cube have?',
+        ans: 6,
+        hintEs: 'Piensa en un dado: tiene arriba, abajo y 4 lados.',
+        hintEn: 'Think of a die: top, bottom, and 4 sides.',
+      },
+      {
+        kind: 'cube',
+        qEs: '¿Cuántos vértices (esquinas) tiene un cubo?',
+        qEn: 'How many vertices (corners) does a cube have?',
+        ans: 8,
+        hintEs: 'Tiene 4 esquinas arriba y 4 esquinas abajo.',
+        hintEn: 'It has 4 corners on top and 4 corners on the bottom.',
+      },
+      {
+        kind: 'cylinder',
+        qEs: '¿Cuántas bases circulares planas tiene un cilindro?',
+        qEn: 'How many flat circular bases does a cylinder have?',
+        ans: 2,
+        hintEs: 'Mira la tapa superior y la base inferior del cilindro.',
+        hintEn: 'Look at the top circle and the bottom circle of the cylinder.',
+      },
+      {
+        kind: 'cone',
+        qEs: '¿Cuántas bases circulares tiene un cono?',
+        qEn: 'How many circular bases does a cone have?',
+        ans: 1,
+        hintEs: 'Un cono tiene una punta arriba y solo una base redonda abajo.',
+        hintEn: 'A cone has a point at the top and only one round base at the bottom.',
+      },
+    ];
+    const item = pick(solids, rng);
+    return {
+      id,
+      grade,
+      zoneId,
+      engine: 'geometry_lab',
+      submode: 'shape_identify',
+      interaction: 'keypad',
+      difficulty,
+      competency: 'forma',
+      capacity: 'comunica',
+      umcFocus: 'valor_posicional',
+      mineduCode: `C${grade <= 2 ? 3 : 4}-${grade}G-FOR-3D`,
+      prompt: { es: item.qEs, en: item.qEn },
+      hint1: { es: item.hintEs, en: item.hintEn },
+      hint2: {
+        es: `La respuesta es ${item.ans}.`,
+        en: `The answer is ${item.ans}.`,
+      },
+      explanation: {
+        es: `¡Muy bien! La respuesta correcta es ${item.ans}.`,
+        en: `Well done! The right answer is ${item.ans}.`,
+      },
+      shapeSvgKind: item.kind,
+      numericAnswer: item.ans,
+      numericOptions: makeNumericOptions(item.ans, [1, 2, -1, 4], rng),
+    };
+  }
+
+  // Arquetipo transversal (5.°–6.°): Ángulos complementarios (90°) o suplementarios (180°)
+  if (grade >= 5 && slotIndex % 8 === 5) {
+    const isSupplementary = grade === 6 && rng() < 0.5;
+    const totalDeg = isSupplementary ? 180 : 90;
+    const known = isSupplementary
+      ? pick([45, 60, 75, 110, 125, 135], rng)
+      : pick([20, 25, 30, 35, 40, 45, 55, 65], rng);
+    const missing = totalDeg - known;
+    return {
+      id,
+      grade,
+      zoneId,
+      engine: 'geometry_lab',
+      submode: 'angle_classify',
+      interaction: 'keypad',
+      difficulty,
+      competency: 'forma',
+      capacity: 'argumenta',
+      umcFocus: 'paev',
+      mineduCode: `C5-${grade}G-FOR-ANGPAIR`,
+      prompt: {
+        es: isSupplementary
+          ? `Dos ángulos suplementarios suman 180°. Si uno mide ${known}°, ¿cuánto mide el otro?`
+          : `Dos ángulos complementarios forman un ángulo recto (90°). Si uno mide ${known}°, ¿cuánto mide el otro?`,
+        en: isSupplementary
+          ? `Two supplementary angles add up to 180°. If one measures ${known}°, what is the other?`
+          : `Two complementary angles form a right angle (90°). If one measures ${known}°, what is the other?`,
+      },
+      hint1: {
+        es: `Resta el ángulo conocido al total (${totalDeg}°).`,
+        en: `Subtract the known angle from the total (${totalDeg}°).`,
+      },
+      hint2: {
+        es: `Calcula ${totalDeg}° − ${known}°.`,
+        en: `Compute ${totalDeg}° − ${known}°.`,
+      },
+      explanation: {
+        es: `¡Correcto! ${known}° + ${missing}° = ${totalDeg}°.`,
+        en: `Correct! ${known}° + ${missing}° = ${totalDeg}°.`,
+      },
+      angleDegrees: known,
+      numericAnswer: missing,
+      numericOptions: makeNumericOptions(missing, [5, -5, 10, -10, 15], rng),
+      answerUnit: { es: '°', en: '°' },
+    };
+  }
+
   // 1.° Primaria: Reconocimiento de figuras 2D básicas y conteo de lados
   if (grade === 1) {
     const shapes: Array<{
@@ -65,7 +276,7 @@ export function generateFormaChallenge(
       { kind: 'rectangle', name: { es: 'Rectángulo', en: 'Rectangle' }, sides: 4 },
       { kind: 'circle', name: { es: 'Círculo', en: 'Circle' }, sides: 0 },
     ];
-    const askSides = slotIndex % 2 === 1;
+    const askSides = slotIndex % 4 !== 0;
     const target = askSides
       ? pick(shapes.filter((s) => s.sides > 0), rng)
       : pick(shapes, rng);
@@ -82,7 +293,7 @@ export function generateFormaChallenge(
         competency: 'forma',
         capacity: 'comunica',
         umcFocus: 'valor_posicional',
-        mineduCode: 'C3-1G-FOR-2D',
+        mineduCode: 'C3-1G-FOR-SIDES',
         prompt: {
           es: `¿Cuántos lados rectos tiene este ${target.name.es.toLowerCase()}?`,
           en: `How many straight sides does this ${target.name.en.toLowerCase()} have?`,
@@ -229,7 +440,7 @@ export function generateFormaChallenge(
       zoneId,
       engine: 'geometry_lab',
       submode: 'shape_identify',
-      interaction: 'choice',
+      interaction: 'keypad',
       difficulty,
       competency: 'forma',
       capacity: 'comunica',
@@ -304,7 +515,7 @@ export function generateFormaChallenge(
 
   // 4.° Primaria: Clasificación de ángulos (agudo/recto/obtuso) + Área y Perímetro en cuadrícula
   if (grade === 4) {
-    const isAngle = slotIndex % 2 === 0;
+    const isAngle = slotIndex % 4 === 0;
     if (isAngle) {
       const anglePool: Array<{
         deg: number;
@@ -571,7 +782,7 @@ export function generateFormaChallenge(
     zoneId,
     engine: 'geometry_lab',
     submode: 'grid_measure',
-    interaction: 'choice',
+    interaction: 'keypad',
     difficulty,
     competency: 'forma',
     capacity: 'estrategias',

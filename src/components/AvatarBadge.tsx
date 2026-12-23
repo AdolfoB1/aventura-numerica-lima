@@ -444,6 +444,88 @@ export function AvatarBadge({
               <circle cx="78" cy="7" r="4.8" fill="#facc15" stroke="#ca8a04" strokeWidth="1.5" />
             </g>
           )}
+
+          {/* Peruvian Escarapela Pin */}
+          {accessory === 'escarapela' && (
+            <g>
+              <circle cx="65" cy="64" r="9" fill="#dc2626" stroke="#991b1b" strokeWidth="1.5" />
+              <circle cx="65" cy="64" r="5.6" fill="#ffffff" />
+              <circle cx="65" cy="64" r="2.8" fill="#dc2626" />
+              <path d="M61 72 L58 82 L64 78 Z" fill="#dc2626" />
+              <path d="M69 72 L72 82 L66 78 Z" fill="#dc2626" />
+            </g>
+          )}
+
+          {/* Andean Poncho */}
+          {accessory === 'poncho' && (
+            <g>
+              <path
+                d="M23 58 L77 58 L83 84 L50 93 L17 84 Z"
+                fill="#b91c1c"
+                stroke="#7f1d1d"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+              <path d="M24 67 L76 67" stroke="#facc15" strokeWidth="4" />
+              <path d="M21 76 L79 76" stroke="#0ea5e9" strokeWidth="3.5" />
+            </g>
+          )}
+
+          {/* Olympiad Laurel Wreath */}
+          {accessory === 'laurel' && (
+            <g>
+              <path
+                d="M26 32 Q22 14 42 12"
+                fill="none"
+                stroke="#16a34a"
+                strokeWidth="4"
+                strokeLinecap="round"
+              />
+              <path
+                d="M74 32 Q78 14 58 12"
+                fill="none"
+                stroke="#16a34a"
+                strokeWidth="4"
+                strokeLinecap="round"
+              />
+              <circle cx="50" cy="11" r="4" fill="#facc15" stroke="#ca8a04" strokeWidth="1.5" />
+            </g>
+          )}
+
+          {/* Starlight Shades */}
+          {accessory === 'star_glasses' && (
+            <g>
+              <polygon
+                points="40,33 42.5,38 48,38.5 43.8,42 45,47.5 40,44.5 35,47.5 36.2,42 32,38.5 37.5,38"
+                fill="#facc15"
+                stroke="#7c3aed"
+                strokeWidth="1.8"
+              />
+              <polygon
+                points="60,33 62.5,38 68,38.5 63.8,42 65,47.5 60,44.5 55,47.5 56.2,42 52,38.5 57.5,38"
+                fill="#facc15"
+                stroke="#7c3aed"
+                strokeWidth="1.8"
+              />
+              <line x1="47" y1="41" x2="53" y2="41" stroke="#7c3aed" strokeWidth="2.5" />
+            </g>
+          )}
+
+          {/* Graduation Cap */}
+          {accessory === 'grad_cap' && (
+            <g>
+              <polygon
+                points="50,7 80,19 50,31 20,19"
+                fill="#1e293b"
+                stroke="#0f172a"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+              <rect x="34" y="22" width="32" height="9" rx="3" fill="#334155" />
+              <line x1="74" y1="21" x2="78" y2="35" stroke="#facc15" strokeWidth="2.5" strokeLinecap="round" />
+              <circle cx="78" cy="36" r="3" fill="#facc15" />
+            </g>
+          )}
         </motion.g>
       </svg>
     </div>

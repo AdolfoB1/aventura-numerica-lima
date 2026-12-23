@@ -4918,41 +4918,26 @@ export function generateZoneSlotChallenge(
   }
 
   if (zoneId === 'arenales' || zoneId === 'elpolo') {
+    // 8/10 retos propios de Gestión de Datos e Incertidumbre + 2/10 soporte táctil Matific
     const plan: Array<() => MathChallenge> = [
       () => generateDatosChallenge(zoneId, grade, difficulty, 0, rng),
+      () => generateDatosChallenge(zoneId, grade, difficulty, 1, rng),
       () => ({
         ...generateMatificLabChallenge(zoneId, grade, difficulty, 'bucket_sort', rng),
         competency: 'datos',
         mineduCode: `C${grade <= 2 ? 3 : grade <= 4 ? 4 : 5}-${grade}G-DAT-SORT`,
       }),
-      () => ({
-        ...generateMatificLabChallenge(zoneId, grade, difficulty, 'balance_scale', rng),
-        competency: 'datos',
-        mineduCode: `C${grade <= 2 ? 3 : grade <= 4 ? 4 : 5}-${grade}G-DAT-BAL`,
-      }),
-      () => generateDatosChallenge(zoneId, grade, difficulty, 1, rng),
+      () => generateDatosChallenge(zoneId, grade, difficulty, 2, rng),
+      () => generateDatosChallenge(zoneId, grade, difficulty, 3, rng),
+      () => generateDatosChallenge(zoneId, grade, difficulty, 4, rng),
+      () => generateDatosChallenge(zoneId, grade, difficulty, 5, rng),
       () => ({
         ...generateMatificLabChallenge(zoneId, grade, difficulty, 'number_line', rng),
         competency: 'datos',
         mineduCode: `C${grade <= 2 ? 3 : grade <= 4 ? 4 : 5}-${grade}G-DAT-LINE`,
       }),
-      () => ({
-        ...generateMatificLabChallenge(zoneId, grade, difficulty, 'bucket_sort', rng),
-        competency: 'datos',
-        mineduCode: `C${grade <= 2 ? 3 : grade <= 4 ? 4 : 5}-${grade}G-DAT-SORT2`,
-      }),
-      () => generateDatosChallenge(zoneId, grade, difficulty, 2, rng),
-      () => ({
-        ...generateMatificLabChallenge(zoneId, grade, difficulty, 'balance_scale', rng),
-        competency: 'datos',
-        mineduCode: `C${grade <= 2 ? 3 : grade <= 4 ? 4 : 5}-${grade}G-DAT-BAL2`,
-      }),
-      () => ({
-        ...generateMatificLabChallenge(zoneId, grade, difficulty, 'number_line', rng),
-        competency: 'datos',
-        mineduCode: `C${grade <= 2 ? 3 : grade <= 4 ? 4 : 5}-${grade}G-DAT-LINE2`,
-      }),
-      () => generateDatosChallenge(zoneId, grade, difficulty, 3, rng),
+      () => generateDatosChallenge(zoneId, grade, difficulty, 6, rng),
+      () => generateDatosChallenge(zoneId, grade, difficulty, 7, rng),
     ];
     return plan[slot]();
   }
@@ -4966,73 +4951,50 @@ export function generateZoneSlotChallenge(
   }
 
   if (zoneId === 'pentagonito' || zoneId === 'funjungle') {
+    // 8/10 retos propios de Forma, Movimiento y Localización + 2/10 soporte táctil Matific
     const plan: Array<() => MathChallenge> = [
       () => generateFormaChallenge(zoneId, grade, difficulty, 0, rng),
+      () => generateFormaChallenge(zoneId, grade, difficulty, 1, rng),
       () => ({
         ...generateMatificLabChallenge(zoneId, grade, difficulty, 'number_line', rng),
         competency: 'forma',
         mineduCode: `C${grade <= 2 ? 3 : grade <= 4 ? 4 : 5}-${grade}G-FOR-LINE`,
       }),
+      () => generateFormaChallenge(zoneId, grade, difficulty, 2, rng),
+      () => generateFormaChallenge(zoneId, grade, difficulty, 3, rng),
+      () => generateFormaChallenge(zoneId, grade, difficulty, 4, rng),
+      () => generateFormaChallenge(zoneId, grade, difficulty, 5, rng),
       () => ({
         ...generateMatificLabChallenge(zoneId, grade, difficulty, 'bucket_sort', rng),
         competency: 'forma',
         mineduCode: `C${grade <= 2 ? 3 : grade <= 4 ? 4 : 5}-${grade}G-FOR-SORT`,
       }),
-      () => generateFormaChallenge(zoneId, grade, difficulty, 1, rng),
-      () => ({
-        ...generateMatificLabChallenge(zoneId, grade, difficulty, 'balance_scale', rng),
-        competency: 'forma',
-        mineduCode: `C${grade <= 2 ? 3 : grade <= 4 ? 4 : 5}-${grade}G-FOR-BAL`,
-      }),
-      () => generateFormaChallenge(zoneId, grade, difficulty, 2, rng),
-      () => ({
-        ...generateMatificLabChallenge(zoneId, grade, difficulty, 'number_line', rng),
-        competency: 'forma',
-        mineduCode: `C${grade <= 2 ? 3 : grade <= 4 ? 4 : 5}-${grade}G-FOR-LINE2`,
-      }),
-      () => ({
-        ...generateMatificLabChallenge(zoneId, grade, difficulty, 'bucket_sort', rng),
-        competency: 'forma',
-        mineduCode: `C${grade <= 2 ? 3 : grade <= 4 ? 4 : 5}-${grade}G-FOR-SORT2`,
-      }),
-      () => generateFormaChallenge(zoneId, grade, difficulty, 3, rng),
-      () => ({
-        ...generateMatificLabChallenge(zoneId, grade, difficulty, 'balance_scale', rng),
-        competency: 'forma',
-        mineduCode: `C${grade <= 2 ? 3 : grade <= 4 ? 4 : 5}-${grade}G-FOR-BAL2`,
-      }),
+      () => generateFormaChallenge(zoneId, grade, difficulty, 6, rng),
+      () => generateFormaChallenge(zoneId, grade, difficulty, 7, rng),
     ];
     return plan[slot]();
   }
 
-  // inverso & eureka -> Competencia Regularidad, Equivalencia y Cambio
+  // inverso & eureka -> Competencia Regularidad, Equivalencia y Cambio (8/10 propios + 2/10 soporte táctil)
   const regPlan: Array<() => MathChallenge> = [
     () => generateRegularidadChallenge(zoneId, grade, difficulty, 0, rng),
+    () => generateRegularidadChallenge(zoneId, grade, difficulty, 1, rng),
     () => generateRegularidadChallenge(zoneId, grade, difficulty, 2, rng), // balance_scale
     () => ({
       ...generateMatificLabChallenge(zoneId, grade, difficulty, 'number_line', rng),
       competency: 'regularidad',
       mineduCode: `C${grade <= 2 ? 3 : grade <= 4 ? 4 : 5}-${grade}G-REG-LINE`,
     }),
-    () => generateRegularidadChallenge(zoneId, grade, difficulty, 1, rng),
+    () => generateRegularidadChallenge(zoneId, grade, difficulty, 3, rng),
+    () => generateRegularidadChallenge(zoneId, grade, difficulty, 4, rng),
+    () => generateRegularidadChallenge(zoneId, grade, difficulty, 5, rng),
     () => ({
       ...generateMatificLabChallenge(zoneId, grade, difficulty, 'bucket_sort', rng),
       competency: 'regularidad',
       mineduCode: `C${grade <= 2 ? 3 : grade <= 4 ? 4 : 5}-${grade}G-REG-SORT`,
     }),
-    () => generateRegularidadChallenge(zoneId, grade, difficulty, 5, rng), // balance_scale
-    () => generateRegularidadChallenge(zoneId, grade, difficulty, 3, rng),
-    () => ({
-      ...generateMatificLabChallenge(zoneId, grade, difficulty, 'number_line', rng),
-      competency: 'regularidad',
-      mineduCode: `C${grade <= 2 ? 3 : grade <= 4 ? 4 : 5}-${grade}G-REG-LINE2`,
-    }),
-    () => ({
-      ...generateMatificLabChallenge(zoneId, grade, difficulty, 'bucket_sort', rng),
-      competency: 'regularidad',
-      mineduCode: `C${grade <= 2 ? 3 : grade <= 4 ? 4 : 5}-${grade}G-REG-SORT2`,
-    }),
-    () => generateRegularidadChallenge(zoneId, grade, difficulty, 4, rng),
+    () => generateRegularidadChallenge(zoneId, grade, difficulty, 6, rng),
+    () => generateRegularidadChallenge(zoneId, grade, difficulty, 7, rng),
   ];
   return regPlan[slot]();
 }

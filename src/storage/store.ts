@@ -12,6 +12,7 @@ import type {
   ZoneId,
 } from '../types/curriculum';
 import { SHOP_ITEMS } from '../curriculum/taxonomy';
+import { computeLongTermConsistency } from '../curriculum/schoolYear';
 import {
   ELF_FIND_BONUS_COMPANION_PTS,
   ELF_FIND_BONUS_INTIS,
@@ -134,6 +135,17 @@ export function changeProfileCompanion(
   };
 }
 
+export function updateProfileWeeklyGoal(
+  profile: StudentProfile,
+  goal: number
+): StudentProfile {
+  const clamped = Math.max(1, Math.min(14, Math.round(Number(goal) || 1)));
+  return {
+    ...profile,
+    weeklyMissionGoal: clamped,
+  };
+}
+
 const VALID_COMPANIONS: CompanionId[] = ['nikki', 'mini', 'penguin', 'fox', 'llama', 'bear'];
 const VALID_ACCESSORIES: AccessoryId[] = [
   'none',
@@ -144,6 +156,11 @@ const VALID_ACCESSORIES: AccessoryId[] = [
   'scarf',
   'backpack',
   'elf_hat',
+  'escarapela',
+  'poncho',
+  'laurel',
+  'star_glasses',
+  'grad_cap',
 ];
 export const VALID_ZONES: ZoneId[] = [
   'bodega',
@@ -243,6 +260,13 @@ export function normalizeProfile(raw: Partial<StudentProfile>): StudentProfile {
     elfFindsTotal: Math.max(0, Math.floor(Number(raw.elfFindsTotal) || 0)),
     elfFindsToday: Math.max(0, Math.floor(Number(raw.elfFindsToday) || 0)),
     lastElfFoundDate: typeof raw.lastElfFoundDate === 'string' ? raw.lastElfFoundDate : null,
+    weeklyMissionGoal:
+      typeof raw.weeklyMissionGoal === 'number' &&
+      Number.isFinite(raw.weeklyMissionGoal) &&
+      raw.weeklyMissionGoal >= 1 &&
+      raw.weeklyMissionGoal <= 14
+        ? Math.round(raw.weeklyMissionGoal)
+        : undefined,
     createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
   };
 }
@@ -351,6 +375,15 @@ export function evaluateBadges(profile: StudentProfile): string[] {
   if (zonesCompleted.size >= 4) {
     set.add('lima_tour');
   }
+
+  // Medallas de constancia anual y maestría por zona
+  const longTerm = computeLongTermConsistency(profile);
+  if (longTerm.weeksGoalMet >= 1) set.add('weekly_streak_1');
+  if (longTerm.weeksGoalMet >= 4) set.add('weekly_streak_4');
+  if (longTerm.weeksGoalMet >= 12) set.add('weekly_streak_12');
+  if (longTerm.weeksGoalMet >= 24) set.add('weekly_streak_24');
+  if (longTerm.goldOrHigherZonesCount >= 1) set.add('zone_master_gold');
+  if (longTerm.hasFullBalancedWeek) set.add('competency_balanced');
 
   return Array.from(set);
 }

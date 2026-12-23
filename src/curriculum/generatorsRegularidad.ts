@@ -69,6 +69,145 @@ export function generateRegularidadChallenge(
   rng: Rng = Math.random
 ): MatificLabChallenge {
   const id = `reg-${zoneId}-g${grade}-d${difficulty}-s${slotIndex}-${Math.floor(rng() * 1e6)}`;
+
+  // Arquetipo transversal (4.°–6.°): Máquina de función / regla Entrada → Salida
+  if (grade >= 4 && slotIndex % 8 === 6) {
+    const mult = grade === 4 ? randInt(2, 3, rng) : randInt(2, 4, rng);
+    const add = grade === 4 ? 0 : randInt(1, 5, rng);
+    const inputs = [2, 3, 5, 7];
+    const askInput = inputs[3];
+    const outputs = inputs.map((x) => x * mult + add);
+    const answer = outputs[3];
+    const ruleLabel = add === 0 ? `×${mult}` : `×${mult} + ${add}`;
+    return {
+      id,
+      grade,
+      zoneId,
+      engine: 'matific_lab',
+      submode: 'pattern_sequence',
+      interaction: 'drag_drop',
+      difficulty,
+      competency: 'regularidad',
+      capacity: 'argumenta',
+      umcFocus: 'paev',
+      mineduCode: `C${grade === 4 ? 4 : 5}-${grade}G-REG-FUNC`,
+      prompt: {
+        es: `Descubre la regla de la máquina (${inputs[0]}→${outputs[0]}, ${inputs[1]}→${outputs[1]}, ${inputs[2]}→${outputs[2]}). Si entra ${askInput}, ¿qué número sale?`,
+        en: `Find the machine rule (${inputs[0]}→${outputs[0]}, ${inputs[1]}→${outputs[1]}, ${inputs[2]}→${outputs[2]}). If ${askInput} goes in, what comes out?`,
+      },
+      hint1: {
+        es: 'Prueba cómo pasa cada número de entrada a su número de salida usando multiplicación (y suma si hace falta).',
+        en: 'Test how each input turns into its output using multiplication (and addition if needed).',
+      },
+      hint2: {
+        es: `La regla es ${ruleLabel}. Aplica ${askInput} × ${mult}${add > 0 ? ` + ${add}` : ''}.`,
+        en: `The rule is ${ruleLabel}. Apply ${askInput} × ${mult}${add > 0 ? ` + ${add}` : ''}.`,
+      },
+      explanation: {
+        es: `¡Genial! Con la regla (${ruleLabel}), al entrar ${askInput} sale ${answer}.`,
+        en: `Great! With rule (${ruleLabel}), input ${askInput} outputs ${answer}.`,
+      },
+      patternItems: [
+        `${inputs[0]}→${outputs[0]}`,
+        `${inputs[1]}→${outputs[1]}`,
+        `${inputs[2]}→${outputs[2]}`,
+        `${askInput}→?`,
+      ],
+      patternAnswer: String(answer),
+      patternOptions: makeNumericOptions(answer, [mult, -mult, 2, -2, add || 3], rng),
+      patternVisualKind: 'equation',
+    };
+  }
+
+  // Arquetipo transversal (3.°–6.°): Proporcionalidad directa en tickets / entradas
+  if (grade >= 3 && slotIndex % 8 === 7) {
+    const unitPrice = randInt(3, 6 + difficulty * 2, rng);
+    const baseQty = pick([2, 3], rng);
+    const targetQty = baseQty + randInt(2, 4, rng);
+    const baseCost = unitPrice * baseQty;
+    const answer = unitPrice * targetQty;
+    return {
+      id,
+      grade,
+      zoneId,
+      engine: 'matific_lab',
+      submode: 'pattern_sequence',
+      interaction: 'drag_drop',
+      difficulty,
+      competency: 'regularidad',
+      capacity: 'traduce',
+      umcFocus: 'paev',
+      mineduCode: `C${grade <= 4 ? 4 : 5}-${grade}G-REG-PROP`,
+      prompt: {
+        es: `Proporcionalidad: si ${baseQty} tickets cuestan S/ ${baseCost}, ¿cuánto costarán ${targetQty} tickets al mismo precio?`,
+        en: `Proportionality: if ${baseQty} tickets cost S/ ${baseCost}, how much will ${targetQty} tickets cost at the same rate?`,
+      },
+      hint1: {
+        es: `Primero descubre cuánto cuesta 1 solo ticket dividiendo ${baseCost} ÷ ${baseQty}.`,
+        en: `First find the cost of 1 ticket by dividing ${baseCost} ÷ ${baseQty}.`,
+      },
+      hint2: {
+        es: `Cada ticket cuesta S/ ${unitPrice}. Ahora multiplica ${unitPrice} × ${targetQty}.`,
+        en: `Each ticket costs S/ ${unitPrice}. Now multiply ${unitPrice} × ${targetQty}.`,
+      },
+      explanation: {
+        es: `¡Perfecto! 1 ticket = S/ ${unitPrice}, así que ${targetQty} tickets = S/ ${answer}.`,
+        en: `Perfect! 1 ticket = S/ ${unitPrice}, so ${targetQty} tickets = S/ ${answer}.`,
+      },
+      patternItems: [`${baseQty}→S/${baseCost}`, `1→S/${unitPrice}`, `${targetQty}→?`],
+      patternAnswer: String(answer),
+      patternOptions: makeNumericOptions(answer, [unitPrice, -unitPrice, 2, -2, baseCost], rng),
+      patternVisualKind: 'equation',
+    };
+  }
+
+  // Arquetipo transversal (2.°–4.°): Patrón creciente de diferencias (+1, +2, +3, +4...)
+  if (grade >= 2 && grade <= 4 && slotIndex % 8 === 5) {
+    const start = randInt(1, 5, rng);
+    const stepBase = grade === 2 ? 1 : 2;
+    const seq = [
+      start,
+      start + stepBase,
+      start + stepBase + (stepBase + 1),
+      start + stepBase + (stepBase + 1) + (stepBase + 2),
+    ];
+    const nextDelta = stepBase + 3;
+    const answer = seq[3] + nextDelta;
+    return {
+      id,
+      grade,
+      zoneId,
+      engine: 'matific_lab',
+      submode: 'pattern_sequence',
+      interaction: 'drag_drop',
+      difficulty,
+      competency: 'regularidad',
+      capacity: 'comunica',
+      umcFocus: 'canje',
+      mineduCode: `C${grade <= 2 ? 3 : 4}-${grade}G-REG-GROW`,
+      prompt: {
+        es: 'Observa cuánto aumenta cada salto en esta secuencia creciente. ¿Qué número sigue?',
+        en: 'Notice how each jump grows in this sequence. Which number comes next?',
+      },
+      hint1: {
+        es: `Los saltos van creciendo de 1 en 1: +${stepBase}, +${stepBase + 1}, +${stepBase + 2}...`,
+        en: `The jumps grow by 1 each time: +${stepBase}, +${stepBase + 1}, +${stepBase + 2}...`,
+      },
+      hint2: {
+        es: `El siguiente salto es +${nextDelta}. Suma ${seq[3]} + ${nextDelta}.`,
+        en: `The next jump is +${nextDelta}. Add ${seq[3]} + ${nextDelta}.`,
+      },
+      explanation: {
+        es: `¡Excelente! ${seq[3]} + ${nextDelta} = ${answer}.`,
+        en: `Excellent! ${seq[3]} + ${nextDelta} = ${answer}.`,
+      },
+      patternItems: [...seq.map(String), '?'],
+      patternAnswer: String(answer),
+      patternOptions: makeNumericOptions(answer, [1, -1, 2, -2, nextDelta], rng),
+      patternVisualKind: 'number',
+    };
+  }
+
   const useBalance = slotIndex % 3 === 2;
 
   if (useBalance) {
@@ -410,7 +549,7 @@ export function generateRegularidadChallenge(
         zoneId,
         engine: 'matific_lab',
         submode: 'pattern_sequence',
-        interaction: 'choice',
+        interaction: 'drag_drop',
         difficulty,
         competency: 'regularidad',
         capacity: 'traduce',
@@ -528,7 +667,7 @@ export function generateRegularidadChallenge(
     zoneId,
     engine: 'matific_lab',
     submode: 'pattern_sequence',
-    interaction: 'choice',
+    interaction: 'drag_drop',
     difficulty,
     competency: 'regularidad',
     capacity: 'argumenta',
